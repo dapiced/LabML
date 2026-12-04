@@ -1,7 +1,10 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 
-test.use({ locale: 'en-US' });
+// V72: no locale is fixed here any more: the project sets it. This file ran
+// in English only, in a bilingual product written in French, so a contrast or
+// an accessible name broken by a translation went unseen. The few texts it
+// waits for are matched in both languages.
 
 async function expectNoViolations(page: import('@playwright/test').Page) {
   const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze();
@@ -48,10 +51,10 @@ test('data assistant passes WCAG A/AA checks, idle and mid-conversation', async 
   await expectNoViolations(page);
 
   await page.getByRole('button', { name: /titanic\.csv/ }).click();
-  await expect(page.getByText('891 rows · 15 columns')).toBeVisible();
-  await page.getByLabel('Your question').fill('average age by pclass');
-  await page.getByRole('button', { name: 'Ask' }).click();
-  await expect(page.getByTestId('chat-assistant').last()).toContainText('average', {
+  await expect(page.getByText(/891 (rows|lignes) · 15 (columns|colonnes)/)).toBeVisible();
+  await page.getByLabel(/^(Your question|Votre question)$/).fill('average age by pclass');
+  await page.getByRole('button', { name: /^(Ask|Demander)$/ }).click();
+  await expect(page.getByTestId('chat-assistant').last()).toContainText(/average|moyenne/i, {
     timeout: 15000,
   });
   await expectNoViolations(page);
@@ -73,7 +76,7 @@ test('ml lab passes WCAG A/AA checks, idle and with data loaded', async ({ page 
   await expectNoViolations(page);
 
   await page.getByRole('button', { name: /iris\.csv/ }).click();
-  await expect(page.getByText('150 rows · 5 columns')).toBeVisible();
+  await expect(page.getByText(/150 (rows|lignes) · 5 (columns|colonnes)/)).toBeVisible();
   await page.selectOption('#target-select', 'species');
   await expect(page.getByTestId('task-badge')).toBeVisible();
   await expectNoViolations(page);

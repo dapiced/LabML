@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { beforeEach, describe, expect, it } from 'vitest';
 import { getStoredTheme, resolveIsDark, storeTheme, THEME_STORAGE_KEY } from '@/lib/theme';
 

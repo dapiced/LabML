@@ -291,14 +291,15 @@ Wikimedia Commons), the portrait is NASA, public domain._
   a doc page carries its whole article, in English until the app mounts); Lighthouse
   mobile ≈ 0.99 on `/ml` under real throttling. Heavy dependencies (Dexie, SheetJS, ONNX
   Runtime) load lazily.
-- **Quality bar.** 1355 unit tests and 136 Playwright end-to-end tests across five
-  projects — desktop, a phone viewport in English and in French, dark mode, and
-  Cloudflare Pages' own routing emulated by `wrangler pages dev` (a real 404, the security
-  headers as served) — covering offline PWA, a fake webcam, a horizontal-overflow guard on
-  every route, and axe-core WCAG A/AA checks on every page including the twenty-four
-  documentation pages. Plus strict TypeScript, ESLint, Prettier, Lighthouse budgets and
-  a **coverage floor** set from the measured baseline (statements, branches, functions,
-  lines), all enforced in CI.
+- **Quality bar.** 1362 unit tests and 144 Playwright end-to-end tests across six
+  projects — desktop, a phone viewport in English and in French, the desktop in French,
+  dark mode, and Cloudflare Pages' own routing emulated by `wrangler pages dev` (a real
+  404, the security headers as served) — covering offline PWA, a fake webcam, a
+  horizontal-overflow guard on every route, and axe-core WCAG A/AA checks on every page,
+  **in both languages**, including the documentation pages. Plus strict TypeScript, ESLint,
+  Prettier, Lighthouse budgets, a **coverage floor** and a **JavaScript budget per entry
+  page**, both set from a measured baseline, all enforced in CI. The worker protocol is
+  exhaustive by construction: a request or a response left unhandled does not compile.
 - **Supply-chain checks.** Dependabot reviews npm and GitHub Actions weekly, CodeQL
   analyzes JavaScript and TypeScript on pull requests and `main`, and CI blocks critical
   advisories anywhere plus high advisories in dependencies shipped to production. Every
@@ -412,7 +413,8 @@ that redoes a run outside the browser and measures its own gap (V64), a submissi
 for a competition (V65), a step-by-step replay of one row through the model (V66), early
 stopping for the boosting, measured and not built (V67), counterfactuals (V68), and a SQL
 result that reaches the lab whole instead of its first 200 rows (V69), and twin columns
-flagged before training (V70), and a count of the cells the lab fills in (V71). Proposed,
+flagged before training (V70), a count of the cells the lab fills in (V71), and a tooling
+wave that closes what the compiler and the suite can close (V72). Proposed,
 none scheduled: seven items from a new reading of the repository, listed in PLAN.md (ranking on probabilities, an honest forecast band, and
 others). The consented generative chat (V12) stays
 postponed by product decision. No wave starts without an explicit launch command. The full plan, delivery log and design decisions live in

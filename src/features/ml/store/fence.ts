@@ -1,48 +1,66 @@
 import type { WorkerResponse } from '@/features/ml/worker-protocol';
 import type { LabState, TrainStatus } from '@/features/ml/store/state';
 
-/** V47: the worker answers that belong to one training stream. */
-const TRAINING_STREAM = new Set<WorkerResponse['kind']>([
-  'model-start',
-  'model-result',
-  'train-complete',
-  'train-cancelled',
-]);
+/**
+ * What a worker answer is tied to, which decides when it has gone stale.
+ * - `training`: one training stream (V47). Stale outside a run.
+ * - `derived`: computed FROM a finished run: insights, analyses, tuning,
+ *   exports (V47). Stale as soon as that run is no longer the one on screen.
+ * - `free`: tied to no run: reading a file, the dataset, an imported model.
+ */
+export type ResponseScope = 'training' | 'derived' | 'free';
 
 /**
- * V47: the answers computed FROM a finished run — insights, analyses, tuning,
- * exports. They are only meaningful while that run is the one on screen.
+ * V72: one line per answer the worker can send, and the compiler asks for it.
+ * This used to be two hand-kept sets: an answer nobody remembered to add was
+ * simply not fenced, which is the very defect V47 fixed (a late result filed
+ * under another question). Adding a response to the protocol now fails to
+ * compile until its scope is stated here.
  */
-const RUN_DERIVED = new Set<WorkerResponse['kind']>([
-  'insights',
-  'what-if-result',
-  'explanation',
-  'replay-result',
-  'counterfactual-result',
-  'tune-progress',
-  'tune-complete',
-  'tune-cancelled',
-  'curve-progress',
-  'curve-complete',
-  'curve-cancelled',
-  'robust-progress',
-  'robust-complete',
-  'robust-cancelled',
-  'batch-scored',
-  'batch-error',
-  'submission-built',
-  'submission-error',
-  'threshold-result',
-  'multiclass-decision-result',
-  'multiclass-decision-tested',
-  'segments-result',
-  'uncertainty-result',
-  'conformal-result',
-  'group-audit-result',
-  'model-json',
-  'predictions-csv',
-  'python-script',
-]);
+export const RESPONSE_SCOPE: Record<WorkerResponse['kind'], ResponseScope> = {
+  progress: 'free',
+  parsed: 'free',
+  'target-analyzed': 'free',
+  'model-start': 'training',
+  'model-result': 'training',
+  'train-complete': 'training',
+  'train-cancelled': 'training',
+  insights: 'derived',
+  'what-if-result': 'derived',
+  explanation: 'derived',
+  'replay-result': 'derived',
+  'counterfactual-result': 'derived',
+  'tune-progress': 'derived',
+  'tune-complete': 'derived',
+  'tune-cancelled': 'derived',
+  'curve-progress': 'derived',
+  'curve-complete': 'derived',
+  'curve-cancelled': 'derived',
+  'robust-progress': 'derived',
+  'robust-complete': 'derived',
+  'robust-cancelled': 'derived',
+  'explore-result': 'free',
+  'forecast-result': 'free',
+  'model-json': 'derived',
+  'predictions-csv': 'derived',
+  'python-script': 'derived',
+  'batch-scored': 'derived',
+  'submission-built': 'derived',
+  'submission-error': 'derived',
+  'dataset-csv': 'free',
+  'threshold-result': 'derived',
+  'multiclass-decision-result': 'derived',
+  'multiclass-decision-tested': 'derived',
+  'segments-result': 'derived',
+  'uncertainty-result': 'derived',
+  'conformal-result': 'derived',
+  'group-audit-result': 'derived',
+  'batch-error': 'derived',
+  'model-loaded': 'free',
+  'imported-scored': 'free',
+  'import-error': 'free',
+  error: 'free',
+};
 
 /**
  * V47: a worker answer that no longer matches what the page shows. Changing
@@ -55,8 +73,9 @@ const RUN_DERIVED = new Set<WorkerResponse['kind']>([
  * done, belongs to a state that was already thrown away.
  */
 export function isStaleResponse(kind: WorkerResponse['kind'], trainStatus: TrainStatus): boolean {
-  if (TRAINING_STREAM.has(kind)) return trainStatus !== 'training';
-  if (RUN_DERIVED.has(kind)) return trainStatus !== 'done';
+  const scope = RESPONSE_SCOPE[kind];
+  if (scope === 'training') return trainStatus !== 'training';
+  if (scope === 'derived') return trainStatus !== 'done';
   return false;
 }
 

@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { describe, expect, it } from 'vitest';
 import { Ingestion, isSpreadsheet, readTable } from '@/features/ml/data/ingest';
 import { MAX_CELLS, tooLargeDetail } from '@/features/ml/data/limits';

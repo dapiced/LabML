@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { describe, expect, it } from 'vitest';
 import { profileColumn } from '@/features/ml/data/profile';
 import { filledLines, filledShare, MOSTLY_FILLED, readFilled } from '@/features/ml/train/filled';
