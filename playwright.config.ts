@@ -51,6 +51,15 @@ export default defineConfig({
       use: { ...devices['Pixel 5'], locale: 'fr-FR' },
     },
     {
+      // V72: the accessibility checks, in French. `mobile-fr` replays the
+      // layout only; axe had never read a French page. A longer label or a
+      // translated name is exactly what a contrast or a role check can miss
+      // in the other language.
+      name: 'fr',
+      testMatch: /a11y\.spec\.ts/,
+      use: { ...devices['Desktop Chrome'], locale: 'fr-FR' },
+    },
+    {
       name: 'dark',
       // Contrast and focus styling are the theme-dependent failures worth
       // guarding; the rest of the suite is theme-agnostic and replaying it

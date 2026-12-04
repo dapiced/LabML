@@ -568,9 +568,22 @@ export default defineConfig({
   },
   test: {
     globals: true,
-    environment: 'jsdom',
     setupFiles: ['./src/test/setup.ts'],
-    include: ['src/**/*.test.{ts,tsx}'],
+    // V72: two projects, one suite. A component test needs a DOM; a test of
+    // pure logic does not, and used to pay for one anyway: jsdom was built 130
+    // times for 110 files that never touched it (see PLAN.md for the measure).
+    // A `*.test.ts` that does need the DOM says so in its first line with
+    // `// @vitest-environment jsdom`, where the next reader will see it.
+    projects: [
+      {
+        extends: true,
+        test: { name: 'logic', environment: 'node', include: ['src/**/*.test.ts'] },
+      },
+      {
+        extends: true,
+        test: { name: 'components', environment: 'jsdom', include: ['src/**/*.test.tsx'] },
+      },
+    ],
     // V49 — `npm run test:coverage` (what CI runs). The floor is the measured
     // baseline rounded down, not a round number: it exists to catch a change
     // that removes tests or ships a large untested module, and it should be
@@ -582,7 +595,9 @@ export default defineConfig({
       reporter: ['text-summary', 'json-summary'],
       reportsDirectory: 'coverage',
       // Measured 09/10/2026 on 898 tests: 64.56 / 53.28 / 54.46 / 65.62.
-      thresholds: { statements: 64, branches: 53, functions: 54, lines: 65 },
+      // Measured 04/12/2026 on 1,355 tests (V72): 72.23 / 63.10 / 63.58 / 73.51,
+      // without the spreadsheet tests, which only add to it.
+      thresholds: { statements: 72, branches: 63, functions: 63, lines: 73 },
     },
   },
 });

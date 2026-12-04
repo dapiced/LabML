@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { REVOKE_DELAY_MS, downloadFile } from './download';
 

@@ -38,6 +38,9 @@ jobs:
       # V49 — the same suite, with a coverage floor (see vite.config.ts).
       - run: npm run test:coverage
       - run: npm run build
+      # V72: the JavaScript each entry page loads at start, against a measured
+      # budget (see scripts/bundle-budget.mjs).
+      - run: npm run bundle:check
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: dist

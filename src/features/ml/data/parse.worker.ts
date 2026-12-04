@@ -665,6 +665,12 @@ self.onmessage = async (event: MessageEvent<WorkerRequest>) => {
         request.model,
         request.decisionPolicy,
       );
+    } else {
+      // V72: every request of the protocol has a branch above, and the compiler
+      // checks it. A request with no branch used to be dropped in silence: the
+      // page waited for an answer that never came.
+      const unhandled: never = request;
+      throw new Error(`unhandled-request:${(unhandled as { kind: string }).kind}`);
     }
   } catch (error) {
     post({ kind: 'error', message: error instanceof Error ? error.message : String(error) });
