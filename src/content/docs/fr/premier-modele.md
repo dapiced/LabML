@@ -136,6 +136,12 @@ question précise : la solidité des chiffres, la réalité du classement, la
 confiance du modèle sur une ligne donnée, le seuil de décision, et les endroits
 où le modèle échoue.
 
+Deux autres choses vous attendent dans la [référence](/docs/reference-ml). Le
+classement peut se faire sur la qualité des probabilités (log loss, Brier)
+quand vous utilisez la probabilité et pas seulement la classe. Et un fichier
+avec une colonne de dates ouvre une prévision, dont la bande dit sur combien
+d'erreurs passées elle repose.
+
 - [Scorer un nouveau lot](/docs/scorer-un-lot) — le geste de production.
 - [Lire une courbe d'apprentissage](/docs/lire-une-courbe) — faut-il plus de données ?
 - [Les choix de méthode](/docs/methode) — pourquoi la baseline, les intervalles et la graine 42.

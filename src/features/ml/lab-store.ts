@@ -19,6 +19,8 @@ import { isStaleResponse, isTrainingBusy } from '@/features/ml/store/fence';
 import { fileKey, freshSeed, latestSeed, seedDealsTheTest } from '@/features/ml/train/ledger';
 import { thresholdArtifact } from '@/features/ml/store/artifacts';
 import { createResponseHandlers } from '@/features/ml/store/responses';
+import { isConformalRefusal } from '@/features/ml/train/conformal-analysis';
+import { isEmptyRule, type DecisionRule } from '@/features/ml/train/decision-rule';
 
 /** V65: a submission belongs to one scored file and one model. */
 const noSubmission = {
@@ -45,6 +47,54 @@ function terminateWorker() {
 function activeDecisionPolicy(state: LabState) {
   const decision = state.currentRun?.artifacts?.multiclassDecision;
   return decision && decision.model === state.insights?.model ? decision.policy : undefined;
+}
+
+/**
+ * V75: the rule in force for the inspected model, sent with every scoring and
+ * every export so the three cannot disagree. A threshold left at 0.5 is the
+ * model's own answer and is not a rule; the quantile is one only once the user
+ * asked for it to be applied.
+ */
+export function activeDecisionRule(
+  state: Pick<
+    LabState,
+    | 'insights'
+    | 'thresholdAnalysis'
+    | 'thresholdChoice'
+    | 'conformalAnalysis'
+    | 'conformalAlpha'
+    | 'conformalApplied'
+  >,
+): DecisionRule | undefined {
+  const model = state.insights?.model;
+  if (!model) return undefined;
+  const rule: DecisionRule = {};
+  const analysis = state.thresholdAnalysis;
+  if (
+    analysis &&
+    !analysis.oneVsRest &&
+    analysis.model === model &&
+    state.thresholdChoice.threshold !== 0.5
+  ) {
+    rule.threshold = { ...state.thresholdChoice };
+  }
+  const conformal = state.conformalAnalysis;
+  if (
+    state.conformalApplied &&
+    conformal &&
+    !isConformalRefusal(conformal) &&
+    conformal.model === model &&
+    conformal.alpha === state.conformalAlpha
+  ) {
+    rule.conformal = {
+      alpha: conformal.alpha,
+      qHat: conformal.qHat,
+      calibrationRows: conformal.calibrationRows,
+      testRows: conformal.testRows,
+      coverage: conformal.coverage,
+    };
+  }
+  return isEmptyRule(rule) ? undefined : rule;
 }
 
 export const useLabStore = create<LabState>((set, get) => {
@@ -318,6 +368,8 @@ export const useLabStore = create<LabState>((set, get) => {
         multiclassDecisionUnavailable: false,
         segmentAnalysis: null,
         conformalAnalysis: null,
+        // V75: applying a quantile is a choice made for one model.
+        conformalApplied: false,
         // V59: an audit describes one model; another model, another audit.
         groupAudit: null,
         groupAuditColumn: null,
@@ -498,6 +550,11 @@ export const useLabStore = create<LabState>((set, get) => {
       }
     },
 
+    setConformalApplied(on) {
+      if (get().trainStatus !== 'done') return;
+      set({ conformalApplied: on });
+    },
+
     setThresholdClass(index) {
       const state = get();
       if (state.thresholdClass === index || state.trainStatus !== 'done') return;
@@ -530,11 +587,13 @@ export const useLabStore = create<LabState>((set, get) => {
         return;
       set({ batchStatus: 'scoring', batchResult: null, batchError: null, ...noSubmission });
       const decisionPolicy = activeDecisionPolicy(state);
+      const decisionRule = activeDecisionRule(state);
       send({
         kind: 'score-batch-file',
         file,
         model: state.insights.model,
         ...(decisionPolicy ? { decisionPolicy } : {}),
+        ...(decisionRule ? { decisionRule } : {}),
       });
     },
 
@@ -585,12 +644,14 @@ export const useLabStore = create<LabState>((set, get) => {
         return;
       set({ batchStatus: 'scoring', batchResult: null, batchError: null, ...noSubmission });
       const decisionPolicy = activeDecisionPolicy(state);
+      const decisionRule = activeDecisionRule(state);
       send({
         kind: 'score-batch-url',
         url: `/datasets/${fileName}`,
         name: fileName,
         model: state.insights.model,
         ...(decisionPolicy ? { decisionPolicy } : {}),
+        ...(decisionRule ? { decisionRule } : {}),
       });
     },
 
@@ -598,10 +659,12 @@ export const useLabStore = create<LabState>((set, get) => {
       const state = get();
       if (state.trainStatus !== 'done' || !state.insights) return;
       const decisionPolicy = activeDecisionPolicy(state);
+      const decisionRule = activeDecisionRule(state);
       send({
         kind: 'export-model',
         model: state.insights.model,
         ...(decisionPolicy ? { decisionPolicy } : {}),
+        ...(decisionRule ? { decisionRule } : {}),
       });
     },
 

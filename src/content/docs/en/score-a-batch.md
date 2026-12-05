@@ -137,6 +137,29 @@ The `predicted` column stays the model's raw prediction. The two decision
 columns do not replace it: they say what the rule chose to do with it. An
 abstained row is a case to route to human review, not a model error.
 
+A binary model whose **threshold** you moved away from 0.50, and a model whose
+**prediction sets** you asked to be written, add theirs:
+
+| Column                          | Contents                                                                   |
+| ------------------------------- | -------------------------------------------------------------------------- |
+| `threshold_decision`            | The class decided at your threshold. `predicted` stays the model's answer. |
+| `prediction_set`, `set_size`    | The classes of the row's set, joined by `\|`, and how many there are.      |
+| `interval_low`, `interval_high` | For a regression: the prediction minus and plus the same margin.           |
+
+Above the table of metrics, the result counts what each one did: the rows the
+threshold decided otherwise than the model, and the rows with one class,
+several or none. With the target in the file it goes further: the cost of the
+threshold against the cost of the model's own answer, priced with your two
+costs, and the coverage observed on the file beside the one measured on the
+test split. Both are readings on this file. A threshold picked on the rows of a
+run does not always pay on other rows, and a coverage holds only for rows like
+the ones that calibrated it: the [reference](/docs/reference-ml) gives the
+figures measured on the demo files.
+
+The same columns and the same counts come out of a model re-imported from its
+export, which carries the threshold and the quantile since format 6. The table
+of metrics keeps reading the model's own answer, as the test column does.
+
 With no rule attached to the model, these columns do not appear at all.
 
 ## Cells filled in the scored file

@@ -6,6 +6,12 @@ entry per wave, newest first; the first six waves (V1–V6, the MVP) predate the
 are recorded in PLAN.md §B and §J. Each entry carries the opening sentence of its row and
 the reason the wave was built.
 
+## V75 — Decisions apply, and travel with the export
+
+G6.
+
+_Why:_ Approved 05/12/2026. A decision set in a panel and ignored by the file it was set for breaks « announce, never do silently » where a model meets production.
+
 ## V74 — An honest forecast band
 
 G5.

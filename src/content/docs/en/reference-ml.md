@@ -246,6 +246,32 @@ Three limits, stated on the panel too:
 When the test split is too small for the level asked (95 % needs 19 rows per
 half), no threshold is given and the panel says how many rows are missing.
 
+### Onto a scored file, and into the export
+
+The panel has a box, « write these sets or intervals into scored files and the
+model export », **off until you tick it**: the analysis runs on its own after
+every training, and a file must not gain columns nobody chose. Ticked, every
+scored row gets its set (`prediction_set`, `set_size`) or its interval
+(`interval_low`, `interval_high`), and the export carries the threshold with
+its level, the rows that calibrated it and the coverage measured here. A
+re-imported model then writes the same sets on the same rows.
+
+The scored file says what the threshold gave: how many rows got one class,
+several, none. When the file carries the target, it also gives the coverage
+observed on it, with its interval, beside the one measured on the test split.
+Without a target it says the coverage cannot be measured there, and points to
+the production check.
+
+That figure is a reading, never a promise, for two reasons the lab measured:
+
+- **one threshold from few rows is itself a draw.** Measured on 2,000 fresh
+  rows of the same kind, a 90 % threshold calibrated on 80 test rows covered
+  82, 89 and 90 % across three training draws;
+- **a small batch moves a lot.** On the demo files, ten seeds and a quarter of
+  the rows kept aside, the coverage on those rows averaged 76 to 83 % for 80
+  aimed, and ranged from 59 to 100 % on batches of 37 to 222 rows. On the
+  drifted iris batch it read 72 % for 80 aimed.
+
 ## Decision threshold
 
 Precision-recall curve, calibration curve, and a threshold **you** decide,
@@ -257,6 +283,27 @@ and the figures beside it are measured on the test set, which had no say in the
 choice. A threshold picked on the test set would be fitted to it, and its
 metrics would stop being a measurement. When a run has no validation split
 holding both classes, no threshold is suggested and the panel says why.
+
+### The threshold decides scored files
+
+On a binary model, the threshold you set **decides every scored file and
+leaves with the model export**. Left at 0.50 it is the model's own answer and
+nothing changes: the file is the same, character for character. Moved, a scored
+file gains a `threshold_decision` column beside `predicted`, which stays the
+model's own answer, and the result counts the rows decided otherwise. The
+export carries the threshold with its two costs, and a re-imported model
+decides the same rows the same way.
+
+Until V75 the threshold stayed in its panel: a file was decided at 0.5 whatever
+the slider said, and nothing said so. On titanic, a threshold picked for a
+missed case five times dearer than a false alarm moved 15 to 113 rows of 222.
+
+When the file carries the target, the result prices both decisions with your
+costs, side by side, and says which one cost less. Read that line. Over ten
+seeds, with a quarter of the rows kept aside, the threshold suggested on
+validation cost less on those rows on titanic (119.5 against 121.3 on average)
+and **more** on fraud (17.0 against 15.2) and on reviews (14.1 against 11.6). A
+threshold picked on a few dozen validation rows is itself a noisy figure.
 
 ## Deciding across several classes
 
@@ -369,7 +416,9 @@ trained models follow. See
 The model exports to JSON with its manifest: family, pipeline, versions. It
 re-imports into a fresh session and scores a CSV. A frozen multiclass decision
 rule travels with the export, and the scored CSV then carries two extra columns
-— see [the formats page](/docs/formats). The five named import refusals are on
+— see [the formats page](/docs/formats). Since format 6 the threshold of a
+binary model and the conformal quantile travel too, each with where it comes
+from, so a file is decided the same way by the live run and by the export. The five named import refusals are on
 the [refusals page](/docs/refus).
 
 Since format 5 the export also carries a **production reference**: shares and

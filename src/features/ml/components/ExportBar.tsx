@@ -12,7 +12,8 @@ import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { buildReportHtml } from '@/features/ml/projects/report';
 import { encodeShareFragment } from '@/features/ml/projects/share';
-import { useLabStore } from '@/features/ml/lab-store';
+import { activeDecisionRule, useLabStore } from '@/features/ml/lab-store';
+import { exportRuleParts } from '@/features/ml/train/decision-rule-text';
 import { downloadFile } from '@/lib/download';
 
 /** Export & share actions for the completed run — everything generated locally. */
@@ -25,6 +26,13 @@ export function ExportBar() {
   const exportPredictions = useLabStore((s) => s.exportPredictions);
   const exportPython = useLabStore((s) => s.exportPython);
   const clearExportedFile = useLabStore((s) => s.clearExportedFile);
+  // V75: the fields the rule is read from, one selector each so the bar does
+  // not re-render on a fresh object at every store change.
+  const thresholdAnalysis = useLabStore((s) => s.thresholdAnalysis);
+  const thresholdChoice = useLabStore((s) => s.thresholdChoice);
+  const conformalAnalysis = useLabStore((s) => s.conformalAnalysis);
+  const conformalAlpha = useLabStore((s) => s.conformalAlpha);
+  const conformalApplied = useLabStore((s) => s.conformalApplied);
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
@@ -59,6 +67,16 @@ export function ExportBar() {
   }
 
   const modelExportable = insights.model !== 'knn';
+  const rule = modelExportable
+    ? activeDecisionRule({
+        insights,
+        thresholdAnalysis,
+        thresholdChoice,
+        conformalAnalysis,
+        conformalAlpha,
+        conformalApplied,
+      })
+    : undefined;
 
   return (
     <div data-testid="export-bar" className="flex flex-wrap items-center gap-2">
@@ -102,6 +120,11 @@ export function ExportBar() {
         <Download className="h-3 w-3" aria-hidden="true" />
         {t('ml.lab.export.localNote')}
       </span>
+      {rule && (
+        <p className="basis-full text-xs text-muted" data-testid="export-rule">
+          {t('ml.lab.rule.exportCarries')} {exportRuleParts(rule, t, lang).join(' · ')}
+        </p>
+      )}
     </div>
   );
 }

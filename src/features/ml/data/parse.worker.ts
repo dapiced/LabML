@@ -145,6 +145,7 @@ async function handleScoreBatch(
   name: string,
   model: ModelKey,
   decisionPolicy?: import('@/features/ml/train/multiclass-decision').MulticlassDecisionPolicy,
+  decisionRule?: import('@/features/ml/train/decision-rule').DecisionRule,
 ) {
   try {
     if (!artifacts || !lastTarget) throw new Error('no-run');
@@ -163,6 +164,7 @@ async function handleScoreBatch(
         reference: referenceOf(artifacts, model, columnsAsMap()),
         testRows: artifacts.testY.length,
       },
+      decisionRule,
     );
     // Kept only once the file has been scored: a refused file leaves no submission.
     lastBatch = { name, header: batch.header, cols: batch.cols, model };
@@ -249,6 +251,10 @@ async function handleScoreImported(source: File | string, name: string) {
           isClassification: imported.manifest.isClassification,
           ...(imported.manifest.decisionPolicy
             ? { decisionPolicy: imported.manifest.decisionPolicy }
+            : {}),
+          // V75: the rule the export carried decides here as it did there.
+          ...(imported.manifest.decisionRule
+            ? { decisionRule: imported.manifest.decisionRule }
             : {}),
         },
         imported.manifest.model,
@@ -498,6 +504,7 @@ self.onmessage = async (event: MessageEvent<WorkerRequest>) => {
           },
           request.decisionPolicy,
           referenceOf(artifacts, request.model, columnsAsMap()),
+          request.decisionRule,
         ),
       });
     } else if (request.kind === 'export-python') {
@@ -655,6 +662,7 @@ self.onmessage = async (event: MessageEvent<WorkerRequest>) => {
         request.file.name,
         request.model,
         request.decisionPolicy,
+        request.decisionRule,
       );
     } else if (request.kind === 'score-batch-url') {
       const response = await fetch(request.url);
@@ -664,6 +672,7 @@ self.onmessage = async (event: MessageEvent<WorkerRequest>) => {
         request.name,
         request.model,
         request.decisionPolicy,
+        request.decisionRule,
       );
     } else {
       // V72: every request of the protocol has a branch above, and the compiler

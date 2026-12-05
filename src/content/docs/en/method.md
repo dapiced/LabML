@@ -52,6 +52,12 @@ others. That question has its own panel, the
 or a value with a margin, at a coverage you choose, and the coverage actually
 measured on the test split is shown beside the target.
 
+The same rule holds wherever the lab announces a rate. The forecast band shows
+how often past forecasts fell inside it, the sets written into a scored file
+show the coverage observed on that file, and a threshold applied to a batch is
+priced against the model's own answer. A figure aimed at is always shown with
+the figure measured.
+
 ## Why seed 42, everywhere
 
 Everything that draws at random in LabML — the split, initialisation,

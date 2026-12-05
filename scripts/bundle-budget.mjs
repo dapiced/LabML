@@ -22,6 +22,11 @@ import { pathToFileURL } from 'node:url';
  * Raw bytes of JavaScript allowed per entry page.
  * Measured 04/12/2026 (V72): 660,065 / 657,081 / 693,850 / 1,147,293.
  * The docs page carries every article, which is why it is the heaviest.
+ * Measured 05/12/2026 (V75): 677,046 / 674,062 / 707,450 / 1,224,956. The docs
+ * page went over its 1,210,000: no code joined its initial path, the articles
+ * did. V73 to V75 each added sections to the reference, the formats and the
+ * limits pages in both languages (1,181,542 before V75, 43,414 more with it).
+ * Its budget is raised to keep the same margin as the other pages, about 5 %.
  *
  * @type {Record<string, number>}
  */
@@ -29,7 +34,7 @@ export const BUDGETS = {
   'index.html': 700_000,
   'ml/index.html': 700_000,
   'data/index.html': 740_000,
-  'docs/index.html': 1_210_000,
+  'docs/index.html': 1_290_000,
 };
 
 /**

@@ -16,6 +16,7 @@ import type {
   MulticlassDecisionTestResult,
 } from '@/features/ml/train/multiclass-decision-analysis';
 import type { MulticlassDecisionPolicy } from '@/features/ml/train/multiclass-decision';
+import type { DecisionRule } from '@/features/ml/train/decision-rule';
 import type { UncertaintyAnalysis } from '@/features/ml/train/uncertainty';
 import type { ShapleyExplanation } from '@/features/ml/train/shapley';
 import type { GlassBoxPayload } from '@/features/ml/train/glass-box';
@@ -67,6 +68,8 @@ export type WorkerRequest =
       kind: 'export-model';
       model: ModelKey;
       decisionPolicy?: MulticlassDecisionPolicy;
+      /** V75: the binary threshold and the conformal quantile in force. */
+      decisionRule?: DecisionRule;
     }
   | { kind: 'export-predictions'; model: ModelKey }
   /** V64: the run as a scikit-learn script. The store sends what the worker does not keep. */
@@ -81,6 +84,8 @@ export type WorkerRequest =
       file: File;
       model: ModelKey;
       decisionPolicy?: MulticlassDecisionPolicy;
+      /** V75: the binary threshold and the conformal quantile in force. */
+      decisionRule?: DecisionRule;
     }
   | {
       kind: 'score-batch-url';
@@ -88,6 +93,8 @@ export type WorkerRequest =
       name: string;
       model: ModelKey;
       decisionPolicy?: MulticlassDecisionPolicy;
+      /** V75: the binary threshold and the conformal quantile in force. */
+      decisionRule?: DecisionRule;
     }
   /**
    * V65: the last file scored by the live run, as a file a platform accepts.

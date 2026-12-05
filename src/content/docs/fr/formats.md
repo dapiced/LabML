@@ -53,7 +53,7 @@ contient la famille, ses paramètres appris, le pipeline complet (encodages,
 ```json
 {
   "app": "LabML",
-  "formatVersion": 5,
+  "formatVersion": 6,
   "model": "logistic",
   "task": "classification",
   "target": "survived",
@@ -71,7 +71,7 @@ contient la famille, ses paramètres appris, le pipeline complet (encodages,
 
 `app` et `formatVersion` sont vérifiés avant toute autre chose : un JSON qui
 n'est pas un export LabML est refusé par son nom (`not-labml`), pas par un
-plantage. Les versions 2 à 5 se réimportent ; une version plus ancienne ou
+plantage. Les versions 2 à 6 se réimportent ; une version plus ancienne ou
 plus récente est refusée en la nommant (`unsupported-version:N`). Un manifeste
 incomplet est refusé (`bad-manifest`) plutôt que complété par des suppositions —
 un export auquel on ne peut pas se fier pour prédire ne doit pas prédire.
@@ -128,7 +128,7 @@ dans l'ordre de `classes` :
 ```
 
 Elle n'est acceptée que si les quatre conditions tiennent : `formatVersion` vaut
-4 ou 5, la tâche est une classification, `classes` compte plus de deux entrées, et
+4, 5 ou 6, la tâche est une classification, `classes` compte plus de deux entrées, et
 `thresholds` est un tableau de même longueur dont chaque valeur est un nombre
 fini entre 0 et 1. Sinon l'import est refusé (`bad-manifest`) — une règle de
 décision à moitié lisible est une règle de décision fausse.
@@ -137,6 +137,49 @@ Quand un modèle importé porte cette politique, le scoring d'un lot ajoute deux
 colonnes au CSV de sortie : `policy_decision`, la classe retenue — **vide**
 quand la règle s'abstient — et `decision_status`, qui vaut `decided` ou
 `abstained`. Sans politique, ces colonnes n'apparaissent pas.
+
+### La règle de décision
+
+Depuis le format 6, un export peut porter une clé `decisionRule` avec l'un ou
+l'autre de deux blocs, ou les deux : le seuil d'un modèle binaire, et le
+quantile conforme.
+
+```json
+{
+  "decisionRule": {
+    "threshold": { "threshold": 0.3, "costFp": 1, "costFn": 5 },
+    "conformal": {
+      "alpha": 0.1,
+      "qHat": 0.62,
+      "calibrationRows": 48,
+      "testRows": 96,
+      "coverage": 0.917
+    }
+  }
+}
+```
+
+Chaque chiffre part avec sa provenance : le seuil avec les deux coûts réglés à
+côté, le quantile avec son niveau (`alpha` 0,1 vise 90 %), les lignes qui l'ont
+calibré et la couverture mesurée sur le jeu de test à l'export.
+
+Une règle décide des lignes : contrairement à la référence de production, elle
+n'est **jamais mise de côté**. Un bloc qui n'est pas une règle entière pour ce
+modèle fait refuser le fichier (`bad-manifest`). `threshold` exige un
+classifieur binaire qui donne des probabilités, un seuil strictement entre 0 et
+1 et deux coûts non négatifs. `conformal` exige un niveau strictement entre 0
+et 1, un quantile non négatif (et d'au plus 1 pour un classifieur, qui doit
+donner des probabilités), des nombres de lignes entiers et positifs, et une
+couverture entre 0 et 1. Un `decisionRule` dans un fichier dont le
+`formatVersion` est inférieur à 6 est refusé aussi : LabML n'a écrit aucun
+fichier de ce genre.
+
+Quand le modèle porte un seuil, un CSV scoré gagne `threshold_decision`. Avec
+un quantile, il gagne `prediction_set` et `set_size` (classes jointes par `|`,
+cellule vide pour un ensemble vide), ou `interval_low` et `interval_high` pour
+une régression. `predicted` reste la réponse du modèle dans tous les cas. Les
+exports de formats 2 à 5 ne portent aucune règle, se chargent comme avant, et
+le panneau le dit.
 
 ## Le profil de référence
 

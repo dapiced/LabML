@@ -36,7 +36,7 @@ test('production check: the reference travels with the export and reads a batch'
     formatVersion: number;
     reference: { columns: { column: string }[]; predictions: { kind: string } };
   };
-  expect(exported.formatVersion).toBe(5);
+  expect(exported.formatVersion).toBe(6);
   expect(exported.reference.columns.map((column) => column.column)).toEqual([
     'sepal_length',
     'sepal_width',

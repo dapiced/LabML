@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Eyebrow } from '@/components/ui/eyebrow';
 import { SubmissionPanel } from '@/features/ml/components/SubmissionPanel';
 import { FilledNotice } from '@/features/ml/components/FilledNotice';
+import { DecisionRuleNotice } from '@/features/ml/components/DecisionRuleNotice';
 import { ProductionCheckView } from '@/features/ml/components/ProductionCheckView';
 import { useLabStore } from '@/features/ml/lab-store';
 import { METRIC_ROWS, metricDelta } from '@/features/ml/train/score-view';
@@ -118,6 +119,8 @@ export function BatchScorePanel() {
             </p>
           )}
 
+          <DecisionRuleNotice result={result} />
+
           {result.metrics ? (
             <ScrollRegion>
               <table className="w-full max-w-xl text-left text-xs">
@@ -188,7 +191,8 @@ export function BatchScorePanel() {
                   (p) =>
                     (p.decisionStatus === 'abstained'
                       ? t('ml.lab.batch.noDecision')
-                      : (p.policyPredicted ?? p.predicted)) + (p.actual ? ` (${p.actual})` : ''),
+                      : (p.policyPredicted ?? p.thresholdPredicted ?? p.predicted)) +
+                    (p.actual ? ` (${p.actual})` : ''),
                 )
                 .join(' · ')}
               {result.rowCount > 4 ? ' · …' : ''}

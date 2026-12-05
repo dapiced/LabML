@@ -1157,6 +1157,30 @@
         "malformed_one": "{{count}} ligne n'était pas conforme à ce que le fichier annonce : guillemet non fermé, ou nombre de cellules différent du nombre de colonnes. Elle a été lue au mieux — cellules en trop ignorées, cellules manquantes laissées vides — et elle est signalée ici plutôt que perdue en silence.",
         "malformed_other": "{{count}} lignes n'étaient pas conformes à ce que le fichier annonce : guillemet non fermé, ou nombre de cellules différent du nombre de colonnes. Elles ont été lues au mieux — cellules en trop ignorées, cellules manquantes laissées vides — et elles sont signalées ici plutôt que perdues en silence.",
         "hint": "Une colonne n'est réécrite que si presque toutes ses valeurs sont des nombres dans ce format ET qu'elle ne serait sinon pas numérique du tout. Tout le reste est laissé exactement tel qu'écrit. Si cette lecture est fausse, rechargez le fichier — la détection se fait colonne par colonne, pas fichier par fichier."
+      },
+      "rule": {
+        "thresholdApplied": "Seuil {{threshold}} appliqué : {{positives}} des {{rows}} lignes décidées « {{positive}} », {{changed}} décidées autrement que la réponse du modèle. Le fichier garde les deux : « predicted » est la réponse du modèle, « threshold_decision » la décision.",
+        "thresholdLabelled": "Sur les {{rows}} lignes étiquetées, avec une fausse alerte à {{costFp}} et un cas manqué à {{costFn}} : coût {{cost}} au seuil contre {{costDefault}} pour la réponse du modèle (rappel {{recall}} % contre {{recallDefault}} %, précision {{precision}} % contre {{precisionDefault}} %).",
+        "thresholdPaid": "Sur ce fichier, le seuil a coûté moins que la réponse du modèle.",
+        "thresholdEven": "Sur ce fichier, le seuil a coûté autant que la réponse du modèle.",
+        "thresholdCostMore": "Sur ce fichier, le seuil a coûté plus que la réponse du modèle. Un seuil choisi sur les lignes d'un run ne paie pas toujours sur d'autres lignes.",
+        "thresholdUnlabelled": "Ce fichier n'a pas de colonne cible : on ne peut pas lire si le seuil paie ici. Un seuil choisi sur les lignes d'un run ne paie pas toujours sur d'autres lignes.",
+        "setsApplied": "Ensembles visant {{target}} % écrits dans « prediction_set » : {{single}} lignes avec une classe, {{several}} avec plusieurs, {{empty}} sans aucune.",
+        "intervalsApplied": "Intervalles visant {{target}} % écrits dans « interval_low » et « interval_high » : la prédiction ± {{half}}, la même marge pour chaque ligne.",
+        "coverageLabelled": "Sur les {{rows}} lignes étiquetées : {{coverage}} % couvertes (intervalle à 95 % de {{lo}} à {{hi}} %), contre {{announced}} % mesurés sur le jeu de test du run.",
+        "coverageBelow": "C'est sous la cible, intervalle compris : sur ce fichier, la promesse n'a pas tenu.",
+        "coverageUnlabelled": "Ce fichier n'a pas de colonne cible : la couverture ne peut pas être mesurée ici. Elle était de {{announced}} % sur les {{testRows}} lignes de test du run et ne vaut que pour des lignes comme celles-là : le contrôle de production dit si ces lignes leur ressemblent.",
+        "tableNote": "Le tableau lit la réponse du modèle, comme la colonne de test. La décision au seuil se lit dans les lignes au-dessus.",
+        "manifestThreshold": "Porte un seuil de {{threshold}} (fausse alerte {{costFp}}, cas manqué {{costFn}}) : les fichiers scorés sont décidés à ce seuil, à côté de la réponse du modèle.",
+        "manifestConformal": "Porte un quantile pour une cible de {{target}} %, avec {{coverage}} % mesurés sur {{testRows}} lignes de test à l'export : chaque ligne scorée reçoit son ensemble ou son intervalle.",
+        "manifestLegacy": "Écrit avant le format 6 : ce fichier ne porte ni seuil ni quantile, quoi qu'on ait réglé à l'export. Les lignes reçoivent la réponse du modèle.",
+        "panelApplies": "Ce seuil décide désormais les fichiers scorés et part avec l'export du modèle.",
+        "panelDefault": "À 0,50, le seuil est la réponse du modèle : les fichiers scorés et l'export du modèle ne portent aucun seuil.",
+        "applyConformal": "Écrire ces ensembles ou intervalles dans les fichiers scorés et l'export du modèle",
+        "applyConformalHint": "Décoché, un fichier scoré porte la prédiction seule. Coché, chaque ligne reçoit son ensemble ou son intervalle, et l'export porte le seuil avec la couverture mesurée ici.",
+        "exportCarries": "L'export du modèle porte :",
+        "exportThreshold": "seuil {{threshold}}",
+        "exportConformal": "ensembles ou intervalles à {{target}} %"
       }
     }
   },

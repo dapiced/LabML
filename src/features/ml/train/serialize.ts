@@ -6,6 +6,7 @@ import type { MulticlassDecisionPolicy } from '@/features/ml/train/multiclass-de
 import { buildReference, type ProductionReference } from '@/features/ml/train/production-check';
 import { requiredColumns } from '@/features/ml/train/score';
 import type { Cell } from '@/features/ml/data/types';
+import { isEmptyRule, type DecisionRule } from '@/features/ml/train/decision-rule';
 
 export interface ExportMeta {
   target: string;
@@ -21,6 +22,8 @@ export interface ExportMeta {
  * v5 (V61) adds the production reference: what the columns and the answers
  * looked like, so a later batch can be read against them. Shares and counts,
  * never a row.
+ * v6 (V75) adds the decision rule: the threshold of a binary model with its
+ * costs, and the conformal quantile with its level and where it was measured.
  * Returns null for models without a serializable form (k-NN).
  */
 export function serializeModel(
@@ -29,6 +32,7 @@ export function serializeModel(
   meta: ExportMeta,
   decisionPolicy?: MulticlassDecisionPolicy,
   reference?: ProductionReference | null,
+  decisionRule?: DecisionRule,
 ): string | null {
   const model = artifacts.models.get(key);
   if (!model?.toJSON) return null;
@@ -42,7 +46,7 @@ export function serializeModel(
   return JSON.stringify(
     {
       app: 'LabML',
-      formatVersion: 5,
+      formatVersion: 6,
       model: key,
       task: artifacts.isClassification ? 'classification' : 'regression',
       target: meta.target,
@@ -51,6 +55,7 @@ export function serializeModel(
       sourceDataset: { name: meta.datasetName, rowCount: meta.rowCount },
       classes: artifacts.isClassification ? artifacts.classes : undefined,
       ...(decisionPolicy ? { decisionPolicy } : {}),
+      ...(!isEmptyRule(decisionRule) ? { decisionRule } : {}),
       /** Held-out test metrics of the exporting run — the honest reference. */
       testMetrics: metrics,
       testRows: artifacts.testY.length,

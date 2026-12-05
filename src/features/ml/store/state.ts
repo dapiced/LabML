@@ -134,6 +134,12 @@ export interface LabState {
   conformalAnalysis: ConformalOutcome | null;
   /** V57: the miscoverage rate the user asked for (0.1 = a 90 % target). */
   conformalAlpha: number;
+  /**
+   * V75: whether the sets or intervals are written into scored files and
+   * carried by the export. Off until asked: the analysis runs on its own
+   * after every training, and a file must not gain columns nobody chose.
+   */
+  conformalApplied: boolean;
   /** V59: the audit of the column the user designated, or the refusal. */
   groupAudit: GroupAuditOutcome | null;
   /** V59: the designated column; null until the user picks one. */
@@ -187,6 +193,8 @@ export interface LabState {
   setRankMetric: (metric: RankingMetric | null) => void;
   setThresholdClass: (index: number) => void;
   setConformalLevel: (alpha: number) => void;
+  /** V75: write the sets or intervals into scored files and the export. */
+  setConformalApplied: (on: boolean) => void;
   /** V59: audit the inspected model on one column; null clears the audit. */
   auditGroups: (column: string | null) => void;
   /** V58: one typed field of the model card, kept with the run. */
@@ -255,6 +263,7 @@ export const initialTraining = {
   uncertaintyAnalysis: null as UncertaintyAnalysis | null,
   conformalAnalysis: null as ConformalOutcome | null,
   conformalAlpha: DEFAULT_ALPHA,
+  conformalApplied: false,
   groupAudit: null as GroupAuditOutcome | null,
   groupAuditColumn: null as string | null,
   groupAuditPending: false,
