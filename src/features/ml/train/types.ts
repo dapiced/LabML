@@ -19,9 +19,13 @@ export type ModelKey =
  * V36: which metric the leaderboard ranks on. Accuracy and RMSE were imposed
  * before; on an imbalanced problem F1 or recall is the right criterion and
  * the ranking genuinely changes with it.
+ *
+ * V73: log loss and Brier join, for whoever uses the probabilities and not
+ * only the class. The calibration error (ECE) does not: a model that always
+ * announces the base rate is perfectly calibrated.
  */
 export type RankingMetric =
-  'accuracy' | 'f1' | 'recall' | 'precision' | 'auc' | 'rmse' | 'mae' | 'r2';
+  'accuracy' | 'f1' | 'recall' | 'precision' | 'auc' | 'logLoss' | 'brier' | 'rmse' | 'mae' | 'r2';
 
 export interface TrainConfig {
   target: string;
@@ -53,7 +57,18 @@ export interface SplitChoice {
 /** Metric values per model; keys depend on the task type. */
 export type MetricMap = Partial<
   Record<
-    'accuracy' | 'precision' | 'recall' | 'f1' | 'auc' | 'logLoss' | 'rmse' | 'mae' | 'r2',
+    | 'accuracy'
+    | 'precision'
+    | 'recall'
+    | 'f1'
+    | 'auc'
+    | 'logLoss'
+    // V73: two more readings of the probabilities, see `metrics.ts`.
+    | 'brier'
+    | 'ece'
+    | 'rmse'
+    | 'mae'
+    | 'r2',
     number
   >
 >;

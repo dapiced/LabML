@@ -69,6 +69,45 @@ over the classes present in the true labels or in the predictions. A class
 absent from both does not count as a zero; a class that is predicted but never
 true does, because those predictions are all wrong.
 
+### Ranking on something other than accuracy
+
+The ranking metric is a choice: accuracy by default, F1, recall, precision,
+ROC-AUC on two classes, and since V73 **log loss** and **Brier**. Whatever the
+metric, validation chooses and the test set measures.
+
+Accuracy only looks at which side of the fence a prediction falls: saying 51 %
+or 99 % for a row that turns out positive counts the same. When the probability
+itself is used (a decision threshold, a cost, a list sorted by risk), its
+quality is what matters, and two scores measure it. Both are lower-is-better.
+
+- **Log loss**: the mean of −log(probability given to the true class). It
+  punishes hard an answer that was announced with confidence and is wrong.
+- **Brier**: the mean squared gap between the probability announced and what
+  happened, halved so that on two classes it is the usual (p − y)². It is
+  bounded: no single row decides the order.
+
+Measured on the four classification demos, ten seeds, a quarter of the rows
+kept away from everything: the crowned model differs from accuracy's in 5 to 9
+runs of 10. The choice holds on the rows kept away where it matters: on reviews
+the log loss of the champion falls from 2.88 to 0.78, on iris from 0.27 to
+0.12, for 1.3 accuracy points lost at most (and a gain on iris). On fraud and
+titanic it changes little. Log loss is also the fragile one: on a validation
+set of a few dozen rows, naive Bayes reached 7.1 and k-NN 3.2 because of a
+handful of confident mistakes. That is why the interface points to Brier on
+small files.
+
+The tree and the forest give no probabilities here. Under log loss, Brier or
+ROC-AUC they are **placed last and named**, not found worse.
+
+Under the leaderboard, « Quality of the probabilities » lists log loss, Brier
+and the **calibration error** (ECE) of each family on the test rows. The
+calibration error asks: when the model says 80 %, is it right 80 % of the time?
+It is shown and never ranked on, for a reason the table itself displays: the
+naive baseline always announces the share of each class, so its calibration
+error is 0.001 to 0.009 on the demos, and it tells every row the same thing.
+Below 100 test rows the column is not shown: spread over ten bands, the figure
+moved from one seed to the next by as much as its own size.
+
 ## What stands in for a missing cell
 
 A model cannot read an empty cell. Before training, a missing or unreadable

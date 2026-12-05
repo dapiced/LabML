@@ -75,6 +75,47 @@ prédictions. Une classe absente des deux ne compte pas comme un zéro ; une
 classe prédite mais jamais vraie compte, parce que ces prédictions sont toutes
 fausses.
 
+### Classer sur autre chose que l'exactitude
+
+La métrique du classement est un choix : l'exactitude par défaut, le F1, le
+rappel, la précision, la ROC-AUC en binaire, et depuis V73 la **log loss** et le
+**Brier**. Quelle que soit la métrique, la validation choisit et le test mesure.
+
+L'exactitude regarde seulement de quel côté tombe la prédiction : dire 51 % ou
+99 % pour une ligne qui se révèle positive compte pareil. Quand la probabilité
+elle-même sert (un seuil de décision, un coût, une liste triée par risque),
+c'est sa qualité qui compte, et deux scores la mesurent. Pour les deux, plus
+bas est meilleur.
+
+- **Log loss** : la moyenne de −log(probabilité donnée à la vraie classe). Elle
+  punit fort une réponse annoncée avec assurance et fausse.
+- **Brier** : la moyenne du carré de l'écart entre la probabilité annoncée et
+  ce qui est arrivé, divisée par deux pour qu'en binaire ce soit le (p − y)²
+  habituel. Il est borné : aucune ligne ne décide seule de l'ordre.
+
+Mesuré sur les quatre démos de classification, dix graines, un quart des lignes
+tenu à l'écart de tout : le modèle couronné diffère de celui de l'exactitude
+dans 5 à 9 runs sur 10. Le choix tient sur les lignes tenues à l'écart là où il
+compte : sur reviews la log loss du champion passe de 2,88 à 0,78, sur iris de
+0,27 à 0,12, pour 1,3 point d'exactitude perdu au plus (et un gain sur iris).
+Sur fraud et titanic il change peu. La log loss est aussi la plus fragile : sur
+une validation de quelques dizaines de lignes, le Bayes naïf a atteint 7,1 et
+le k-NN 3,2 à cause d'une poignée d'erreurs très assurées. C'est pourquoi
+l'interface renvoie au Brier sur les petits fichiers.
+
+L'arbre et la forêt ne donnent pas de probabilités ici. Sous log loss, Brier ou
+ROC-AUC, ils sont **placés en dernier et nommés**, pas jugés moins bons.
+
+Sous le classement, « Qualité des probabilités » liste la log loss, le Brier et
+l'**erreur de calibration** (ECE) de chaque famille sur les lignes de test.
+L'erreur de calibration demande : quand le modèle dit 80 %, a-t-il raison 80 %
+du temps ? Elle est affichée et ne classe jamais, pour une raison que le
+tableau montre lui-même : la baseline naïve annonce toujours la part de chaque
+classe, son erreur de calibration vaut donc 0,001 à 0,009 sur les démos, et
+elle dit la même chose à toutes les lignes. Sous 100 lignes de test la colonne
+n'est pas affichée : répartie en dix tranches, la valeur bougeait d'une graine
+à l'autre d'autant que sa propre taille.
+
 ## Ce qui tient lieu d'une cellule manquante
 
 Un modèle ne sait pas lire une cellule vide. Avant l'entraînement, un nombre

@@ -301,6 +301,16 @@
         "leak": "fuite de cible",
         "manual": "écartée"
       },
+      "probaQuality": {
+        "title": "Qualité des probabilités",
+        "intro": "Sur les lignes de test. La log loss et le Brier récompensent un modèle qui a raison et qui le dit avec la bonne assurance : plus bas est meilleur pour les deux. Trié par Brier.",
+        "ece": "Erreur de calibration (ECE)",
+        "without_one": "{{list}} ne donne pas de probabilités ici et n'a pas de ligne dans ce tableau.",
+        "without_other": "{{list}} ne donnent pas de probabilités ici et n'ont pas de ligne dans ce tableau.",
+        "eceNote": "Erreur de calibration, sur {{rows}} lignes de test en dix tranches d'assurance : quand le modèle dit 80 %, a-t-il raison 80 % du temps ? Lisez la ligne de la référence : elle annonce toujours la part de chaque classe, son erreur de calibration est donc proche de zéro, et elle dit la même chose à toutes les lignes. Une erreur de calibration basse ne rend pas un modèle utile. C'est pourquoi le classement propose la log loss et le Brier, jamais cette colonne.",
+        "eceHidden": "L'erreur de calibration n'est pas affichée : {{rows}} lignes de test, moins de {{floor}}. Réparties en dix tranches d'assurance, cela laisse une poignée de lignes par tranche, et sur les démos le chiffre bougeait d'une graine à l'autre d'autant que sa propre valeur.",
+        "note": "Ces chiffres décrivent les probabilités telles que les modèles les donnent : rien n'est recalibré."
+      },
       "redundant": {
         "same": "Dit la même chose que « {{column}} ».",
         "determined": "Se déduit de « {{column}} ».",
@@ -343,6 +353,13 @@
         "f1": "F1",
         "auc": "ROC-AUC",
         "logLoss": "Log-loss",
+        "brier": "Brier",
+        "unranked_one": "{{list}} ne donne pas de probabilités ici, donc {{metric}} ne peut pas le juger : il est placé en dernier, pas jugé moins bon.",
+        "unranked_other": "{{list}} ne donnent pas de probabilités ici, donc {{metric}} ne peut pas les juger : ils sont placés en dernier, pas jugés moins bons.",
+        "probaHint": {
+          "logLoss": "Log loss : la moyenne de −log(probabilité donnée à la vraie classe). Plus bas est meilleur. Une réponse annoncée à 99 % et fausse pèse autant que des dizaines de petites erreurs : sur une petite validation, l'ordre peut tenir à quelques lignes. Le Brier est plus stable.",
+          "brier": "Brier : la moyenne du carré de l'écart entre la probabilité annoncée et ce qui est arrivé. Plus bas est meilleur, 0 est parfait. Il est borné : aucune ligne ne décide seule de l'ordre."
+        },
         "mae": "MAE",
         "r2": "R²",
         "trainTime": "Entraîn.",
@@ -1110,6 +1127,8 @@
         "recall": "Rappel",
         "precision": "Précision",
         "auc": "ROC-AUC",
+        "logLoss": "Log loss",
+        "brier": "Brier",
         "rmse": "RMSE",
         "mae": "MAE",
         "r2": "R²"

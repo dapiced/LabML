@@ -93,7 +93,7 @@ export function cleanField(value: unknown): string {
 }
 
 const METRIC_KEYS = {
-  classification: ['accuracy', 'f1', 'precision', 'recall', 'auc', 'logLoss'],
+  classification: ['accuracy', 'f1', 'precision', 'recall', 'auc', 'logLoss', 'brier'],
   regression: ['rmse', 'mae', 'r2'],
 } as const satisfies Record<string, readonly (keyof MetricMap)[]>;
 

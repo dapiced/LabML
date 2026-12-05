@@ -6,6 +6,12 @@ entry per wave, newest first; the first six waves (V1–V6, the MVP) predate the
 are recorded in PLAN.md §B and §J. Each entry carries the opening sentence of its row and
 the reason the wave was built.
 
+## V73 — Ranking on the quality of the probabilities
+
+G4.
+
+_Why:_ Approved 04/12/2026. Whoever uses a probability, to set a threshold or sort by risk, should be able to crown the model that gives the best ones, and be told what a calibration figure does not say.
+
 ## V72 — Tooling: what the compiler and the suite can catch, they now catch
 
 G9, a wave with nothing to see in the interface.

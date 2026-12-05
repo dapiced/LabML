@@ -72,6 +72,75 @@ export function logLoss(yTrue: number[], probabilities: number[][]): number {
 }
 
 /**
+ * V73: the Brier score, half the squared distance between the probabilities a
+ * model gives (n × k) and what happened. Halved so that on two classes it is
+ * the familiar (p − y)² of the positive class, the figure `calibrationCurve`
+ * already reports: one model must not carry two Brier scores. 0 is perfect, 1
+ * is certain and wrong every time.
+ *
+ * Like the log loss it is a proper score: no model improves it by announcing
+ * another probability than the one it believes. Unlike the log loss it is
+ * bounded, so one confident mistake does not decide a ranking.
+ */
+export function brierScore(yTrue: number[], probabilities: number[][]): number {
+  let sum = 0;
+  for (let i = 0; i < yTrue.length; i++) {
+    const row = probabilities[i];
+    let squared = 0;
+    for (let c = 0; c < row.length; c++) {
+      squared += (row[c] - (c === yTrue[i] ? 1 : 0)) ** 2;
+    }
+    sum += squared / 2;
+  }
+  return yTrue.length === 0 ? Number.NaN : sum / yTrue.length;
+}
+
+/**
+ * V73: below this many scored rows the calibration error is not shown.
+ * Measured on the demos over ten seeds: on 22 to 36 test rows its spread from
+ * one seed to the next (0.02 to 0.08) is as large as the figure itself, and on
+ * 96 rows one family still read 0.14 ± 0.16. On 133 rows the spread falls to
+ * 0.02 to 0.04. A floor, not a guarantee.
+ */
+export const ECE_MIN_ROWS = 100;
+
+/**
+ * V73: expected calibration error. The rows are grouped by the confidence the
+ * model gave its own answer; in each group, how far is that confidence from
+ * the share of answers that were right? The gaps are averaged, weighted by
+ * the size of the groups. 0 means « when it says 80 %, it is right 80 % of
+ * the time ».
+ *
+ * It says nothing of how useful the model is: one that always announces the
+ * base rate is perfectly calibrated and tells every row the same thing. That
+ * is why it is read and never ranked on.
+ */
+export function expectedCalibrationError(
+  yTrue: number[],
+  probabilities: number[][],
+  binCount = 10,
+): number {
+  const confidence = new Array<number>(binCount).fill(0);
+  const correct = new Array<number>(binCount).fill(0);
+  const counts = new Array<number>(binCount).fill(0);
+  for (let i = 0; i < yTrue.length; i++) {
+    const row = probabilities[i];
+    let top = 0;
+    for (let c = 1; c < row.length; c++) if (row[c] > row[top]) top = c;
+    const bin = Math.min(binCount - 1, Math.floor(row[top] * binCount));
+    confidence[bin] += row[top];
+    correct[bin] += top === yTrue[i] ? 1 : 0;
+    counts[bin] += 1;
+  }
+  if (yTrue.length === 0) return Number.NaN;
+  let gap = 0;
+  for (let b = 0; b < binCount; b++) {
+    if (counts[b] > 0) gap += Math.abs(correct[b] - confidence[b]);
+  }
+  return gap / yTrue.length;
+}
+
+/**
  * Binary ROC-AUC from positive-class scores, computed rank-based
  * (Mann–Whitney U) with average ranks on ties.
  */
