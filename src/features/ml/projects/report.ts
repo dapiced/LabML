@@ -425,7 +425,7 @@ export function buildReportHtml(record: RunRecord, t: Translate, lang: string): 
   const sorted = sortResults(record.results, record.taskType);
   const champion = championGap(record.results, record.taskType);
   const metricKeys = isClassification
-    ? (['accuracy', 'f1', 'auc', 'logLoss'] as const)
+    ? (['accuracy', 'f1', 'auc', 'logLoss', 'brier'] as const)
     : (['rmse', 'mae', 'r2'] as const);
 
   const summary = record.summary;

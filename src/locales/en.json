@@ -301,6 +301,16 @@
         "leak": "target leak",
         "manual": "excluded"
       },
+      "probaQuality": {
+        "title": "Quality of the probabilities",
+        "intro": "On the test rows. Log loss and Brier reward a model that is right and says so with the right confidence: lower is better for both. Ordered by Brier.",
+        "ece": "Calibration error (ECE)",
+        "without_one": "{{list}} gives no probabilities here and has no row in this table.",
+        "without_other": "{{list}} give no probabilities here and have no row in this table.",
+        "eceNote": "Calibration error, on {{rows}} test rows in ten bands of confidence: when the model says 80%, is it right 80% of the time? Read the baseline row: it always announces the share of each class, so its calibration error is close to zero, and it tells every row the same thing. A low calibration error does not make a model useful. That is why the ranking offers log loss and Brier, never this column.",
+        "eceHidden": "The calibration error is not shown: {{rows}} test rows, fewer than {{floor}}. Spread over ten bands of confidence, that leaves a handful of rows per band, and on the demos the figure moved from one seed to the next by as much as its own size.",
+        "note": "These figures describe the probabilities as the models give them: nothing is recalibrated."
+      },
       "redundant": {
         "same": "Says the same thing as \"{{column}}\".",
         "determined": "Can be read off \"{{column}}\".",
@@ -343,6 +353,13 @@
         "f1": "F1",
         "auc": "ROC-AUC",
         "logLoss": "Log-loss",
+        "brier": "Brier",
+        "unranked_one": "{{list}} gives no probabilities here, so {{metric}} cannot judge it: it is placed last, not found worse.",
+        "unranked_other": "{{list}} give no probabilities here, so {{metric}} cannot judge them: they are placed last, not found worse.",
+        "probaHint": {
+          "logLoss": "Log loss: the mean of −log(probability given to the true class). Lower is better. One answer announced at 99% and wrong weighs as much as dozens of small errors: on a small validation set the order can hang on a few rows. Brier is steadier.",
+          "brier": "Brier: the mean squared gap between the probability announced and what happened. Lower is better, 0 is perfect. It is bounded, so no single row decides the order."
+        },
         "mae": "MAE",
         "r2": "R²",
         "trainTime": "Train",
@@ -1110,6 +1127,8 @@
         "recall": "Recall",
         "precision": "Precision",
         "auc": "ROC-AUC",
+        "logLoss": "Log loss",
+        "brier": "Brier",
         "rmse": "RMSE",
         "mae": "MAE",
         "r2": "R²"

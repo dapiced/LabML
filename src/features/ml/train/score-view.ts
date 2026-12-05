@@ -9,6 +9,7 @@ export const METRIC_ROWS: { key: MetricKey; higherIsBetter: boolean }[] = [
   { key: 'f1', higherIsBetter: true },
   { key: 'auc', higherIsBetter: true },
   { key: 'logLoss', higherIsBetter: false },
+  { key: 'brier', higherIsBetter: false },
   { key: 'rmse', higherIsBetter: false },
   { key: 'mae', higherIsBetter: false },
   { key: 'r2', higherIsBetter: true },

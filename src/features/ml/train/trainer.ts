@@ -1,6 +1,16 @@
 import { isMissing, parseNumber } from '@/features/ml/data/infer';
 import { detectTask } from '@/features/ml/data/suggest';
-import { accuracy, logLoss, macroPrf, mae, r2, rmse, rocAuc } from '@/features/ml/train/metrics';
+import {
+  accuracy,
+  brierScore,
+  expectedCalibrationError,
+  logLoss,
+  macroPrf,
+  mae,
+  r2,
+  rmse,
+  rocAuc,
+} from '@/features/ml/train/metrics';
 import { MODEL_TRAIN_CAPS, modelZoo, type TrainedModel } from '@/features/ml/train/models';
 import { countFilled, fitPipeline, splitIndices, usableRows } from '@/features/ml/train/pipeline';
 import { mulberry32, nestedSampleOrder, shuffleInPlace } from '@/features/ml/train/random';
@@ -375,6 +385,9 @@ export function scoreModel(
     if (model.predictProba) {
       const probabilities = both?.proba ?? model.predictProba(X);
       metrics.logLoss = logLoss(y, probabilities);
+      // V73: the two other readings of the same probabilities.
+      metrics.brier = brierScore(y, probabilities);
+      metrics.ece = expectedCalibrationError(y, probabilities);
       if (classCount === 2) {
         const auc = rocAuc(
           y,

@@ -2,7 +2,13 @@ import { describe, expect, it } from 'vitest';
 import { profileColumn } from '@/features/ml/data/profile';
 import { balancedResample, balancedWeights, majorityShare } from '@/features/ml/train/class-weight';
 import { buildEnsemble, planEnsemble } from '@/features/ml/train/ensemble';
-import { defaultMetric, rankableMetrics, sortResults } from '@/features/ml/train/ranking';
+import {
+  championGap,
+  defaultMetric,
+  rankableMetrics,
+  sortResults,
+  unrankedOn,
+} from '@/features/ml/train/ranking';
 import { analyzeThresholds } from '@/features/ml/train/threshold-analysis';
 import { runTraining, type TrainArtifacts } from '@/features/ml/train/trainer';
 import type { TrainedModel } from '@/features/ml/train/models';
@@ -159,6 +165,60 @@ describe('ranking metric (V36)', () => {
     const order = sortResults([without, withAuc], 'binary', 'auc');
     expect(order.map((r) => r.key)).toEqual(['gbdt', 'knn']);
     expect(order).toHaveLength(2);
+  });
+
+  it('V73: ranks on log loss and Brier, lower wins, in classification only', () => {
+    expect(rankableMetrics('binary')).toEqual(expect.arrayContaining(['logLoss', 'brier']));
+    expect(rankableMetrics('multiclass')).toEqual(expect.arrayContaining(['logLoss', 'brier']));
+    expect(rankableMetrics('regression')).not.toContain('brier');
+    // Never the calibration error: the baseline would win it.
+    expect(rankableMetrics('binary')).not.toContain('ece');
+
+    // The most accurate model is sure of itself and wrong: it loses on both.
+    const brash = result({
+      key: 'naiveBayes',
+      primary: 0.9,
+      valPrimary: 0.9,
+      metrics: { logLoss: 2.9, brier: 0.11 },
+      valMetrics: { accuracy: 0.9, logLoss: 2.9, brier: 0.11 },
+    });
+    const measured = result({
+      key: 'logistic',
+      primary: 0.88,
+      valPrimary: 0.88,
+      metrics: { logLoss: 0.5, brier: 0.1 },
+      valMetrics: { accuracy: 0.88, logLoss: 0.4, brier: 0.09 },
+    });
+    // A family without probabilities, and the most accurate of the three.
+    const tree = result({
+      key: 'tree',
+      primary: 0.95,
+      valPrimary: 0.95,
+      valMetrics: { accuracy: 0.95 },
+    });
+    const run = [brash, measured, tree];
+
+    // The default order is untouched.
+    expect(sortResults(run, 'binary').map((r) => r.key)).toEqual([
+      'tree',
+      'naiveBayes',
+      'logistic',
+    ]);
+    for (const metric of ['logLoss', 'brier'] as const) {
+      expect(sortResults(run, 'binary', metric).map((r) => r.key)).toEqual([
+        'logistic',
+        'naiveBayes',
+        'tree',
+      ]);
+      expect(unrankedOn(run, metric).map((r) => r.key)).toEqual(['tree']);
+    }
+    expect(unrankedOn(run)).toEqual([]);
+    expect(unrankedOn(run, 'accuracy')).toEqual([]);
+
+    // The gap is test minus validation: positive means the test is worse here.
+    const gap = championGap(run, 'binary', 'logLoss');
+    expect(gap?.model.key).toBe('logistic');
+    expect(gap?.gap).toBeCloseTo(0.1, 12);
   });
 
   it('respects each metric direction, inside one regression run', () => {
