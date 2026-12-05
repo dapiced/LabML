@@ -1,3 +1,4 @@
+import { ForecastBandNote } from '@/features/ml/components/ForecastBandNote';
 import { useTranslation } from 'react-i18next';
 import { groupAuditLines } from '@/features/ml/train/group-audit';
 import { conformalLines } from '@/features/ml/train/conformal-analysis';
@@ -588,6 +589,7 @@ export function RunArtifactsView({ artifacts }: { artifacts: RunArtifacts }) {
                 ))}
               </tbody>
             </table>
+            <ForecastBandNote payload={forecast} />
           </ArtifactCard>
         )}
       </div>

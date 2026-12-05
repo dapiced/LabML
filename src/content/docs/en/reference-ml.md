@@ -391,6 +391,58 @@ the data. A cut or damaged link never yields a half-read page: if it does not
 decode, or if part of the run it carries does not have the shape LabML writes,
 the page refuses to show it and says why.
 
+## Forecasting a dated series
+
+When a file carries a date column, the lab can forecast a numeric column over
+time. Five hand-written methods compete: naive (the last value), seasonal naive,
+simple exponential smoothing, Holt (a trend) and additive Holt-Winters (a trend
+and a season). Each is scored **one step ahead** on the last fifth of the series
+(8 to 60 points), every forecast made strictly from what precedes it. The lowest
+MAE wins, is refitted on the whole series and forecasts 8 to 24 steps.
+
+That MAE is read on the points that chose the method. Measured against points
+kept away from everything, it ran about 20 % under what followed on series of 40
+to 80 points, and matched it at 240.
+
+**The band is sized step by step.** Forecasting tomorrow and forecasting in two
+weeks are not the same exercise, and a band of constant width says they are.
+From each point of the holdout the winner forecasts several steps, and the
+errors are kept per distance. At a given distance the half-width is the
+⌈(n + 1) × 0.8⌉-th smallest absolute error observed at that distance: the rank
+the prediction sets use. A step keeps at least the width of the steps before it.
+
+Before V74 the band was the 10th and 90th percentiles of the one-step errors,
+applied flat. Measured on points kept away, for 80 % announced:
+
+| Series                   | Flat band, steps 9 to 14 | Band per step, all steps |
+| ------------------------ | ------------------------ | ------------------------ |
+| Random walk              | 22 to 28 %               | 74 to 79 %               |
+| Autoregressive           | 41 to 55 %               | 78 to 83 %               |
+| Trend and season         | 68 to 78 %               | 84 to 88 %               |
+| Plain noise              | 68 to 80 %               | 84 to 86 %               |
+| energy demo, kwh         | 67 %                     | 84 %                     |
+| energy demo, temperature | 69 %                     | 80 %                     |
+
+Widening the flat band as the square root of the distance was measured too and
+set aside: correct on a random walk, where it is true by construction, it
+covered 96 to 100 % wherever the error does not grow.
+
+**No band where the past cannot size one.** At step h the holdout holds
+`holdout − h + 1` errors. Under five, no band is drawn at that step: the line of
+the forecast goes on alone, and the panel says at which step the band stops. On
+a series of 40 points that is step 4 of 14.
+
+**The coverage is read, not promised.** At each step the earlier half of the
+errors sizes a band and the later half is read against it; the panel gives the
+count. Against points kept away, this reading runs 0 to 12 points above the
+truth on average and moves by 8 to 20 points from one series to the next, so it
+comes without a verdict, and it is not stated under 20 forecasts read. Unlike
+the prediction sets, there is no guarantee here: successive errors of a series
+are not exchangeable.
+
+The forecast downloads as a CSV: the date, the value, and the two bounds, left
+empty where there is no band.
+
 ## Comparing runs
 
 Two runs side by side (`/ml/compare/:a/:b`) or up to six

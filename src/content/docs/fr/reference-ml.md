@@ -430,6 +430,60 @@ page à moitié lue : s'il ne se décode pas, ou si une partie du run qu'il port
 n'a pas la forme qu'écrit LabML, la page refuse de l'afficher et dit
 pourquoi.
 
+## Prévoir une série datée
+
+Quand un fichier porte une colonne de dates, le labo peut prévoir une colonne
+numérique dans le temps. Cinq méthodes écrites à la main concourent : naïve (la
+dernière valeur), naïve saisonnière, lissage exponentiel simple, Holt (une
+tendance) et Holt-Winters additif (une tendance et une saison). Chacune est
+notée **à un pas** sur le dernier cinquième de la série (8 à 60 points), chaque
+prévision faite strictement à partir de ce qui la précède. La plus petite MAE
+gagne, est réajustée sur toute la série et prévoit 8 à 24 pas.
+
+Cette MAE est lue sur les points qui ont choisi la méthode. Mesurée contre des
+points tenus à l'écart de tout, elle était environ 20 % sous ce qui a suivi sur
+des séries de 40 à 80 points, et égale à 240.
+
+**La bande est dimensionnée pas par pas.** Prévoir demain et prévoir dans deux
+semaines ne sont pas le même exercice, et une bande de largeur constante dit le
+contraire. Depuis chaque point du holdout, le gagnant prévoit plusieurs pas, et
+les erreurs sont gardées par distance. À une distance donnée, la demi-largeur
+est la ⌈(n + 1) × 0,8⌉-ième plus petite erreur absolue observée à cette
+distance : le rang qu'utilisent les ensembles de prédiction. Un pas garde au
+moins la largeur des pas qui le précèdent.
+
+Avant V74, la bande était les 10e et 90e centiles des erreurs à un pas,
+appliqués à plat. Mesuré sur des points tenus à l'écart, pour 80 % annoncés :
+
+| Série                    | Bande plate, pas 9 à 14 | Bande par pas, tous les pas |
+| ------------------------ | ----------------------- | --------------------------- |
+| Marche aléatoire         | 22 à 28 %               | 74 à 79 %                   |
+| Autorégressive           | 41 à 55 %               | 78 à 83 %                   |
+| Tendance et saison       | 68 à 78 %               | 84 à 88 %                   |
+| Bruit simple             | 68 à 80 %               | 84 à 86 %                   |
+| démo energy, kwh         | 67 %                    | 84 %                        |
+| démo energy, temperature | 69 %                    | 80 %                        |
+
+Élargir la bande plate comme la racine carrée de la distance a été mesuré aussi
+et écarté : juste sur une marche aléatoire, où c'est vrai par construction, cela
+couvrait 96 à 100 % partout où l'erreur ne grandit pas.
+
+**Pas de bande là où le passé ne peut pas la dimensionner.** Au pas h, le
+holdout contient `holdout − h + 1` erreurs. Sous cinq, aucune bande n'est tracée
+à ce pas : la ligne de la prévision continue seule, et le panneau dit à quel pas
+la bande s'arrête. Sur une série de 40 points, c'est le pas 4 sur 14.
+
+**La couverture est lue, pas promise.** À chaque pas, la première moitié des
+erreurs dimensionne une bande et la seconde moitié est lue contre elle ; le
+panneau donne le compte. Contre des points tenus à l'écart, cette lecture est en
+moyenne 0 à 12 points au-dessus de la vérité et bouge de 8 à 20 points d'une
+série à l'autre : elle vient donc sans verdict, et n'est pas donnée sous 20
+prévisions lues. Contrairement aux ensembles de prédiction, il n'y a pas de
+garantie ici : les erreurs successives d'une série ne sont pas échangeables.
+
+La prévision se télécharge en CSV : la date, la valeur et les deux bornes,
+laissées vides là où il n'y a pas de bande.
+
 ## Comparer des runs
 
 Deux runs côte à côte (`/ml/compare/:a/:b`) ou jusqu'à six

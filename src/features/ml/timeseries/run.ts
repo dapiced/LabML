@@ -1,12 +1,16 @@
 import {
   backtest,
+  BAND_LEVEL,
   holdoutLength,
-  residualBand,
+  horizonBand,
+  horizonErrors,
+  measuredCoverage,
   type BacktestScore,
 } from '@/features/ml/timeseries/backtest';
 import { candidateForecasters, type MethodKey } from '@/features/ml/timeseries/forecast';
 import { buildSeries, extendTimeAxis, type Frequency } from '@/features/ml/timeseries/series';
 import type { Cell } from '@/features/ml/data/types';
+import { csvCell } from '@/lib/csv';
 
 const CHART_POINTS = 120;
 const METHODS_SHOWN = 6;
@@ -21,8 +25,21 @@ export interface MethodScore {
 export interface ForecastPoint {
   t: number;
   yhat: number;
-  lo: number;
-  hi: number;
+  /** V74: absent at a step where too few past errors exist to size a band. */
+  lo?: number;
+  hi?: number;
+}
+
+/** V74: how the band was sized. Absent on a forecast stored before V74, whose band is flat. */
+export interface ForecastBand {
+  level: number;
+  /** Steps of the horizon that carry a band: always the first ones. */
+  steps: number;
+  /** Past errors behind the first and the last step that carry a band. */
+  errorsFirst: number;
+  errorsLast: number;
+  /** Past forecasts read against a band they did not size; absent when too few. */
+  coverage?: { inside: number; points: number };
 }
 
 export interface ForecastPayload {
@@ -40,6 +57,7 @@ export interface ForecastPayload {
   winner: MethodScore;
   naiveMae: number;
   forecast: ForecastPoint[];
+  band?: ForecastBand;
 }
 
 export function runForecast(
@@ -83,14 +101,27 @@ export function runForecast(
       JSON.stringify(candidate.params) === JSON.stringify(winner.params),
   )!;
   const yhat = forecaster.forecast(series.y, h);
-  const band = residualBand(winner.residuals);
+  // V74: the band is sized step by step, from what the winner missed at that
+  // distance on the holdout. The winner itself is still chosen on one step.
+  const errors = horizonErrors(series.y, forecaster, holdout, h);
+  const widths = horizonBand(errors);
+  const round = (value: number) => Math.round(value * 1000) / 1000;
   const futureT = extendTimeAxis(series.t, h);
-  const forecast: ForecastPoint[] = yhat.map((value, i) => ({
-    t: futureT[i],
-    yhat: Math.round(value * 1000) / 1000,
-    lo: Math.round((value + band.lo) * 1000) / 1000,
-    hi: Math.round((value + band.hi) * 1000) / 1000,
-  }));
+  const forecast: ForecastPoint[] = yhat.map((value, i) => {
+    const width = widths[i];
+    return width === null
+      ? { t: futureT[i], yhat: round(value) }
+      : { t: futureT[i], yhat: round(value), lo: round(value - width), hi: round(value + width) };
+  });
+  const steps = widths.filter((width) => width !== null).length;
+  const coverage = measuredCoverage(errors);
+  const band: ForecastBand = {
+    level: BAND_LEVEL,
+    steps,
+    errorsFirst: errors[0]?.length ?? 0,
+    errorsLast: steps > 0 ? errors[steps - 1].length : 0,
+    ...(coverage ? { coverage } : {}),
+  };
 
   const tail = Math.max(0, n - CHART_POINTS);
   return {
@@ -106,5 +137,25 @@ export function runForecast(
     winner: { key: winner.key, params: winner.params, mae: winner.mae, rmse: winner.rmse },
     naiveMae,
     forecast,
+    band,
   };
+}
+
+/**
+ * V74: the forecast as a file. One line per step; the two bounds stay empty
+ * where no band could be sized, never filled with a guess.
+ */
+export function forecastCsv(payload: ForecastPayload): string {
+  const lines = [
+    [payload.dateColumn, payload.valueColumn, 'low', 'high'].map(csvCell).join(','),
+    ...payload.forecast.map((point) =>
+      [
+        new Date(point.t).toISOString().slice(0, 10),
+        String(point.yhat),
+        point.lo === undefined ? '' : String(point.lo),
+        point.hi === undefined ? '' : String(point.hi),
+      ].join(','),
+    ),
+  ];
+  return `${lines.join('\n')}\n`;
 }
