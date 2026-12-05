@@ -1,7 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { backtest, holdoutLength, residualBand } from './backtest';
+import {
+  backtest,
+  BAND_MIN_ERRORS,
+  halfWidth,
+  holdoutLength,
+  horizonBand,
+  horizonErrors,
+  measuredCoverage,
+} from './backtest';
 import { candidateForecasters } from './forecast';
-import { runForecast } from './run';
+import { forecastCsv, runForecast, type ForecastPayload } from './run';
 import { buildSeries, extendTimeAxis, parseDate } from './series';
 import type { Cell } from '@/features/ml/data/types';
 
@@ -85,12 +93,63 @@ describe('backtest / residualBand', () => {
     expect(score.mae).toBeCloseTo(1, 10);
     expect(score.rmse).toBeCloseTo(1, 10);
   });
+});
 
-  it('builds an empirical 80% band from residuals', () => {
-    const residuals = Array.from({ length: 100 }, (_, i) => i - 50);
-    const band = residualBand(residuals);
-    expect(band.lo).toBe(-40);
-    expect(band.hi).toBe(40);
+describe('the band, step by step (V74)', () => {
+  const naive = candidateForecasters(40).find((c) => c.key === 'naive')!;
+
+  it('keeps the errors per step of the horizon, by hand', () => {
+    // Naive forecasts the last value at every step. Holdout: the last 3 points.
+    const y = [1, 2, 4, 7, 11];
+    const errors = horizonErrors(y, naive, 3, 2);
+    // Origins 2, 3, 4. One step: 4−2, 7−4, 11−7. Two steps: 7−2, 11−4; the
+    // last origin has no room for a second step.
+    expect(errors).toEqual([
+      [2, 3, 4],
+      [5, 7],
+    ]);
+  });
+
+  it('sizes a width by the conformal rank, and refuses when the errors are too few', () => {
+    // Nine errors: rank ⌈10 × 0.8⌉ = 8, the eighth smallest absolute error.
+    expect(halfWidth([-1, 2, -3, 4, -5, 6, -7, 8, -9])).toBe(8);
+    // Four errors: rank ⌈5 × 0.8⌉ = 4, the largest.
+    expect(halfWidth([1, -4, 2, 3])).toBe(4);
+    // Three errors: rank 4 does not exist.
+    expect(halfWidth([1, 2, 3])).toBeNull();
+    expect(halfWidth([])).toBeNull();
+  });
+
+  it('leaves a step without a band under the floor, and never narrows', () => {
+    const many = [1, 1, 1, 1, 9, 1, 1, 1, 1];
+    const smaller = [2, 2, 2, 2, 2, 2];
+    const few = [5, 5, 5, 5];
+    expect(few.length).toBeLessThan(BAND_MIN_ERRORS);
+    // A step keeps at least the width of the steps before it.
+    expect(horizonBand([smaller, many, few])).toEqual([2, 2, null]);
+    expect(horizonBand([[3, 3, 3, 3, 3], smaller])).toEqual([3, 3]);
+  });
+
+  it('widens with the distance on a random walk', () => {
+    // A seeded walk: the error k steps ahead is the sum of k steps.
+    let seed = 7;
+    const next = () => {
+      seed = (seed * 1103515245 + 12345) % 2147483648;
+      return seed / 2147483648 - 0.5;
+    };
+    const y: number[] = [0];
+    for (let i = 1; i < 400; i++) y.push(y[i - 1] + next());
+    const widths = horizonBand(horizonErrors(y, naive, 60, 12)) as number[];
+    expect(widths.every((width) => width !== null)).toBe(true);
+    expect(widths[11]).toBeGreaterThan(2 * widths[0]);
+  });
+
+  it('reads the band on forecasts that did not size it, and says nothing on too few', () => {
+    // One step, 40 errors of size 1 then 2: the first 20 set a width of 1, and
+    // of the 20 read, the ten of size 1 are inside.
+    const step = [...Array.from({ length: 30 }, () => 1), ...Array.from({ length: 10 }, () => 2)];
+    expect(measuredCoverage([step])).toEqual({ inside: 10, points: 20 });
+    expect(measuredCoverage([step.slice(0, 20)])).toBeNull();
   });
 });
 
@@ -108,7 +167,8 @@ describe('runForecast', () => {
     expect(['holtWinters', 'seasonalNaive']).toContain(payload.winner.key);
     expect(payload.winner.mae).toBeLessThan(payload.naiveMae);
     expect(payload.forecast).toHaveLength(14);
-    for (const point of payload.forecast) {
+    // V74: a step carries a band or none; where it does, it brackets the forecast.
+    for (const point of payload.forecast.filter((p) => p.lo !== undefined)) {
       expect(point.lo).toBeLessThanOrEqual(point.yhat);
       expect(point.hi).toBeGreaterThanOrEqual(point.yhat);
     }
@@ -122,6 +182,38 @@ describe('runForecast', () => {
     expect(runForecast(dates, values, 'date', 'kwh')).toEqual(
       runForecast(dates, values, 'date', 'kwh'),
     );
+  });
+
+  it('V74: stops the band where the past errors run out, and says how many steps have one', () => {
+    const payload = runForecast(dates, values, 'date', 'kwh');
+    // Holdout 16, horizon 14: step k has 17 − k errors, so 5 or more up to step 12.
+    expect(payload.band).toMatchObject({ level: 0.8, steps: 12, errorsFirst: 16, errorsLast: 5 });
+    expect(payload.forecast.slice(0, 12).every((p) => p.lo !== undefined)).toBe(true);
+    expect(payload.forecast.slice(12).every((p) => p.lo === undefined && p.hi === undefined)).toBe(
+      true,
+    );
+    // The band never narrows, to the rounding of the bounds (a thousandth each).
+    const widths = payload.forecast.slice(0, 12).map((p) => p.hi! - p.lo!);
+    widths.forEach((width, i) => {
+      if (i > 0) expect(width).toBeGreaterThanOrEqual(widths[i - 1] - 0.0021);
+    });
+    expect(payload.band?.coverage?.points).toBeGreaterThanOrEqual(20);
+  });
+
+  it('V74: writes the forecast as a file, bounds left empty where there is no band', () => {
+    const payload = runForecast(dates, values, 'date', 'kwh');
+    const lines = forecastCsv(payload).trimEnd().split('\n');
+    expect(lines[0]).toBe('date,kwh,low,high');
+    expect(lines).toHaveLength(15);
+    expect(lines[1]).toMatch(/^2026-03-26,[\d.]+,[\d.]+,[\d.]+$/);
+    expect(lines[14]).toMatch(/^2026-04-08,[\d.]+,,$/);
+    // A forecast stored before V74 still writes: it has bounds and no `band`.
+    const old: ForecastPayload = {
+      ...payload,
+      band: undefined,
+      forecast: payload.forecast.map((p) => ({ ...p, lo: p.yhat - 1, hi: p.yhat + 1 })),
+    };
+    expect(forecastCsv(old).trimEnd().split('\n')).toHaveLength(15);
   });
 
   it('refuses a series that is too short', () => {

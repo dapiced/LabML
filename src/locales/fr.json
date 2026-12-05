@@ -436,7 +436,16 @@
         "methodHeader": "méthode",
         "legendHistory": "historique ({{from}} → {{to}})",
         "legendForecast": "prévision, {{count}} pas → {{to}}",
-        "note": "La bande est l'intervalle empirique à 80 % des erreurs de backtest à un pas du gagnant — mesurée, pas supposée. Chaque méthode a été notée sur des prévisions faites strictement avant chaque point mis de côté."
+        "note": "Chaque méthode a été notée à un pas, sur des prévisions faites strictement avant chaque point mis de côté. Cette MAE est lue sur les points qui ont choisi la méthode : mesurée, elle était environ 20 % sous ce qui a suivi sur des séries de 40 à 80 points, et égale à 240.",
+        "download": "Télécharger la prévision (CSV)",
+        "band": {
+          "sized": "La bande est dimensionnée pas par pas : à chaque distance, elle est assez large pour avoir contenu {{level}} % de ce que {{winner}} a manqué à cette distance sur les {{holdout}} derniers points ({{first}} erreurs passées derrière le pas 1, {{last}} derrière le pas {{steps}}). Elle ne rétrécit jamais avec la distance.",
+          "short": "Pas de bande au-delà du pas {{steps}} sur {{horizon}} : il existe moins de {{floor}} erreurs passées aussi loin, et une bande dimensionnée sur si peu serait une supposition.",
+          "none": "Aucune bande n'est tracée : il existe moins de {{floor}} erreurs passées même à un pas, et une bande dimensionnée sur si peu serait une supposition.",
+          "coverage": "Lu sur le passé : {{inside}} prévisions sur {{points}} ({{percent}} %) sont tombées dans une bande dimensionnée sans elles, pour {{level}} % visés. Une lecture, pas une promesse : ces prévisions se chevauchent, et sur les séries mesurées ce chiffre bougeait de 8 à 20 points d'une série à l'autre.",
+          "noCoverage": "La série est trop courte pour lire la bande sur des prévisions passées qui ne l'ont pas dimensionnée.",
+          "legacy": "Cette prévision a été calculée avant que la bande soit dimensionnée pas par pas : sa bande a la même largeur à chaque pas, tirée des erreurs à un pas, et elle est trop étroite au loin. Relancez la prévision."
+        }
       },
       "explore": {
         "title": "Explorer sans cible",

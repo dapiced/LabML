@@ -3,6 +3,7 @@ import { filledLines, readFilled } from '@/features/ml/train/filled';
 import { conformalLines } from '@/features/ml/train/conformal-analysis';
 import { noteText } from '@/features/ml/train/journal';
 import { METRIC_ROWS, metricDelta } from '@/features/ml/train/score-view';
+import { bandSentences } from '@/features/ml/timeseries/band-text';
 import type { RunRecord } from '@/features/ml/projects/types';
 import type { ClusterTrait } from '@/features/ml/unsupervised/explore';
 import { championGap, sortResults } from '@/features/ml/train/ranking';
@@ -409,7 +410,10 @@ function artifactSections(record: RunRecord, t: Translate, lang: string): string
             t(`ml.lab.forecast.methods.${method.key}`),
           )}</td><td>${fmt(method.mae)}</td><td>${fmt(method.rmse)}</td></tr>`,
       )
-      .join('\n')}</table>`);
+      .join('\n')}</table>
+    ${bandSentences(forecast, t, lang)
+      .map((line) => `<p class="meta">${esc(line)}</p>`)
+      .join('\n')}`);
   }
 
   return sections.join('\n');

@@ -436,7 +436,16 @@
         "methodHeader": "method",
         "legendHistory": "history ({{from}} → {{to}})",
         "legendForecast": "forecast, {{count}} steps → {{to}}",
-        "note": "The band is the empirical 80% interval of the winner's one-step backtest errors — measured, not assumed. Every method was scored on forecasts made strictly before each held-out point."
+        "note": "Every method was scored one step ahead, on forecasts made strictly before each held-out point. That MAE is read on the points that chose the method: measured, it ran about 20% under what followed on series of 40 to 80 points, and matched it at 240.",
+        "download": "Download the forecast (CSV)",
+        "band": {
+          "sized": "The band is sized step by step: at each distance it is wide enough to have held {{level}}% of what {{winner}} missed at that distance over the last {{holdout}} points ({{first}} past errors behind step 1, {{last}} behind step {{steps}}). It never narrows with the distance.",
+          "short": "No band beyond step {{steps}} of {{horizon}}: fewer than {{floor}} past errors exist that far ahead, and a band sized on so few would be a guess.",
+          "none": "No band is drawn: fewer than {{floor}} past errors exist even one step ahead, and a band sized on so few would be a guess.",
+          "coverage": "Read on the past: {{inside}} of {{points}} forecasts ({{percent}}%) fell inside a band sized without them, for {{level}}% aimed at. A reading, not a promise: these forecasts overlap, and on measured series the figure moved by 8 to 20 points from one series to the next.",
+          "noCoverage": "The series is too short to read the band against past forecasts that did not size it.",
+          "legacy": "This forecast was computed before the band was sized step by step: its band has the same width at every step, taken from one-step errors, and is too narrow far ahead. Run the forecast again."
+        }
       },
       "explore": {
         "title": "Explore without a target",

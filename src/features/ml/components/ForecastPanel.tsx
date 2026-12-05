@@ -4,12 +4,14 @@ import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { Eyebrow } from '@/components/ui/eyebrow';
 import { useLabStore } from '@/features/ml/lab-store';
-import type { ForecastPayload } from '@/features/ml/timeseries/run';
+import { ForecastBandNote } from '@/features/ml/components/ForecastBandNote';
+import { forecastCsv, type ForecastPayload } from '@/features/ml/timeseries/run';
+import { downloadFile } from '@/lib/download';
 
 function ForecastChart({ payload }: { payload: ForecastPayload }) {
   const all = [
     ...payload.points.map((p) => ({ t: p.t, values: [p.y] })),
-    ...payload.forecast.map((p) => ({ t: p.t, values: [p.yhat, p.lo, p.hi] })),
+    ...payload.forecast.map((p) => ({ t: p.t, values: [p.yhat, p.lo ?? p.yhat, p.hi ?? p.yhat] })),
   ];
   const minT = all[0].t;
   const maxT = all[all.length - 1].t;
@@ -25,15 +27,18 @@ function ForecastChart({ payload }: { payload: ForecastPayload }) {
     `${sx(bridge.t)},${sy(bridge.y)}`,
     ...payload.forecast.map((p) => `${sx(p.t)},${sy(p.yhat)}`),
   ].join(' ');
+  // V74: the band covers the steps that have one, and stops where the past
+  // errors run out. The forecast line goes on alone.
+  const banded = payload.forecast.filter((p) => p.lo !== undefined && p.hi !== undefined);
   const band = [
-    ...payload.forecast.map((p) => `${sx(p.t)},${sy(p.hi)}`),
-    ...[...payload.forecast].reverse().map((p) => `${sx(p.t)},${sy(p.lo)}`),
+    ...banded.map((p) => `${sx(p.t)},${sy(p.hi!)}`),
+    ...[...banded].reverse().map((p) => `${sx(p.t)},${sy(p.lo!)}`),
   ].join(' ');
 
   return (
     <svg viewBox="0 0 100 60" className="h-auto w-full" aria-hidden="true">
       <rect x="0" y="0" width="100" height="60" fill="var(--surface)" rx="2" />
-      <polygon points={band} fill="var(--copper)" opacity="0.15" />
+      {banded.length > 0 && <polygon points={band} fill="var(--copper)" opacity="0.15" />}
       <polyline
         points={history}
         fill="none"
@@ -212,6 +217,23 @@ export function ForecastPanel() {
             </table>
           </div>
 
+          <ForecastBandNote payload={payload} />
+          <div>
+            <Button
+              variant="outline"
+              size="sm"
+              data-testid="forecast-download"
+              onClick={() =>
+                downloadFile(
+                  `forecast-${payload.valueColumn}.csv`,
+                  forecastCsv(payload),
+                  'text/csv',
+                )
+              }
+            >
+              {t('ml.lab.forecast.download')}
+            </Button>
+          </div>
           <p className="text-xs text-muted">{t('ml.lab.forecast.note')}</p>
         </div>
       )}

@@ -6,6 +6,12 @@ entry per wave, newest first; the first six waves (V1–V6, the MVP) predate the
 are recorded in PLAN.md §B and §J. Each entry carries the opening sentence of its row and
 the reason the wave was built.
 
+## V74 — An honest forecast band
+
+G5.
+
+_Why:_ Approved 05/12/2026. A band announced at 80 % that holds a quarter of what follows is worse than no band: the user plans on it.
+
 ## V73 — Ranking on the quality of the probabilities
 
 G4.
