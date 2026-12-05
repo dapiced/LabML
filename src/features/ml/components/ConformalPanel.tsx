@@ -18,6 +18,8 @@ export function ConformalPanel() {
   const outcome = useLabStore((s) => s.conformalAnalysis);
   const alpha = useLabStore((s) => s.conformalAlpha);
   const setLevel = useLabStore((s) => s.setConformalLevel);
+  const applied = useLabStore((s) => s.conformalApplied);
+  const setApplied = useLabStore((s) => s.setConformalApplied);
   if (!outcome) return null;
 
   const refused = isConformalRefusal(outcome);
@@ -81,6 +83,24 @@ export function ConformalPanel() {
           </p>
         )}
       </div>
+
+      {/* V75: off until asked. The analysis runs on its own after a training,
+          and a scored file must not gain columns nobody chose. */}
+      {!refused && (
+        <div className="flex max-w-3xl flex-col gap-1">
+          <label className="flex items-center gap-2 text-sm">
+            <input
+              type="checkbox"
+              className="accent-(--accent)"
+              checked={applied}
+              onChange={(event) => setApplied(event.target.checked)}
+              data-testid="conformal-apply"
+            />
+            {t('ml.lab.rule.applyConformal')}
+          </label>
+          <p className="text-xs text-muted">{t('ml.lab.rule.applyConformalHint')}</p>
+        </div>
+      )}
 
       <p className="max-w-3xl text-xs text-muted">{t('ml.lab.conformal.note')}</p>
     </section>

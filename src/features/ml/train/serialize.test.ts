@@ -32,7 +32,7 @@ async function train(
 
 const artifacts = () => train(data, 'label', ['f1', 'group']);
 
-describe('serializeModel (format v5)', () => {
+describe('serializeModel (format v6)', () => {
   it('exports a manifest with target, pipeline and honest reference metrics', async () => {
     const arts = await artifacts();
     for (const key of [
@@ -48,7 +48,7 @@ describe('serializeModel (format v5)', () => {
       expect(json, key).not.toBeNull();
       const parsed = JSON.parse(json!);
       expect(parsed.app).toBe('LabML');
-      expect(parsed.formatVersion).toBe(5);
+      expect(parsed.formatVersion).toBe(6);
       expect(parsed.model).toBe(key);
       expect(parsed.target).toBe('label');
       expect(parsed.classes).toEqual(['no', 'yes']);

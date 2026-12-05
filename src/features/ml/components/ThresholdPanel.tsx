@@ -289,6 +289,16 @@ export function ThresholdPanel() {
       </div>
 
       <p className="text-xs text-muted">{t('ml.lab.threshold.note')}</p>
+      {/* V75: the slider used to stay in this panel; it now decides elsewhere too. */}
+      {!analysis.oneVsRest && (
+        <p
+          className="text-xs"
+          data-testid="threshold-applies"
+          data-applied={choice.threshold !== 0.5}
+        >
+          {t(choice.threshold !== 0.5 ? 'ml.lab.rule.panelApplies' : 'ml.lab.rule.panelDefault')}
+        </p>
+      )}
     </section>
   );
 }

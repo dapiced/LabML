@@ -5,6 +5,8 @@ import { Button, buttonVariants } from '@/components/ui/button';
 import { Eyebrow } from '@/components/ui/eyebrow';
 import { METRIC_ROWS, metricDelta } from '@/features/ml/train/score-view';
 import { ProductionCheckView } from '@/features/ml/components/ProductionCheckView';
+import { DecisionRuleNotice } from '@/features/ml/components/DecisionRuleNotice';
+import { manifestRuleLines } from '@/features/ml/train/decision-rule-text';
 import { useLabStore } from '@/features/ml/lab-store';
 import { cn } from '@/lib/utils';
 import { downloadFile } from '@/lib/download';
@@ -122,6 +124,18 @@ export function ImportModelPanel() {
               date: manifest.createdAt ? new Date(manifest.createdAt).toLocaleString(lang) : '—',
             })}
           </p>
+          {manifest.decisionRule && (
+            <div className="flex max-w-xl flex-col gap-1 text-xs" data-testid="imported-rule">
+              {manifestRuleLines(manifest.decisionRule, t, lang).map((line, index) => (
+                <p key={index}>{line}</p>
+              ))}
+            </div>
+          )}
+          {manifest.formatVersion < 6 && (
+            <p className="max-w-xl text-xs text-muted" data-testid="imported-rule-legacy">
+              {t('ml.lab.rule.manifestLegacy')}
+            </p>
+          )}
           {manifest.referenceRejected && (
             <p className="max-w-xl text-xs text-copper" data-testid="imported-reference-rejected">
               {t('ml.lab.production.referenceRejected')}
@@ -165,6 +179,7 @@ export function ImportModelPanel() {
               model: t(`ml.lab.models.${result.model}`),
             })}
           </p>
+          <DecisionRuleNotice result={result} />
           {result.metrics ? (
             <table className="w-full max-w-md text-left text-xs" data-testid="imported-metrics">
               <thead>

@@ -23,6 +23,16 @@ import {
   type MulticlassDecisionMetrics,
   type MulticlassDecisionPolicy,
 } from '@/features/ml/train/multiclass-decision';
+import {
+  applyThreshold,
+  decisionMetrics,
+  labelledCoverage,
+  setsFor,
+  summarizeSets,
+  type AppliedConformal,
+  type DecisionRule,
+  type AppliedThreshold,
+} from '@/features/ml/train/decision-rule';
 
 const PREVIEW_ROWS = 8;
 
@@ -51,6 +61,10 @@ export interface BatchScore {
   decisionSummary?: { rows: number; decided: number; abstained: number; coverage: number };
   /** Policy metrics on known labeled rows; absent when labels are unavailable. */
   decision?: MulticlassDecisionMetrics;
+  /** V75: what the chosen threshold of a binary model did to this file. */
+  threshold?: AppliedThreshold;
+  /** V75: the prediction sets or intervals written, and their coverage here. */
+  conformal?: AppliedConformal;
   /** V61: the three production signals and their verdict. */
   check?: ProductionCheck;
   /** V71: the cells the encoder filled in this file, per column. */
@@ -62,6 +76,8 @@ export interface BatchScore {
     rawPredicted?: string;
     policyPredicted?: string | null;
     decisionStatus?: 'decided' | 'abstained';
+    /** V75: the decision at the chosen threshold, when one applies. */
+    thresholdPredicted?: string;
   }[];
   /** Full predictions: every original column + predicted (+ probabilities). */
   csv: string;
@@ -86,6 +102,8 @@ export interface RowScorer {
   classes: string[];
   isClassification: boolean;
   decisionPolicy?: MulticlassDecisionPolicy;
+  /** V75: the binary threshold and the conformal quantile, when chosen. */
+  decisionRule?: DecisionRule;
 }
 
 /** Source columns the fitted pipeline needs, in fitting order. */
@@ -106,6 +124,7 @@ export function scoreBatch(
   columns: Cell[][],
   decisionPolicy?: MulticlassDecisionPolicy,
   production?: ProductionContext,
+  decisionRule?: DecisionRule,
 ): BatchScore {
   const model = artifacts.models.get(modelKey);
   if (!model) throw new Error('model-not-found');
@@ -124,6 +143,7 @@ export function scoreBatch(
       classes: artifacts.classes,
       isClassification: artifacts.isClassification,
       ...(decisionPolicy ? { decisionPolicy } : {}),
+      ...(decisionRule ? { decisionRule } : {}),
     },
     modelKey,
     referenceMetrics,
@@ -297,6 +317,68 @@ export function scoreRows(
         )
       : undefined;
 
+  // V75: the threshold and the quantile the user chose, applied and counted.
+  // A rule that cannot apply to this model is a refusal, never a silent skip:
+  // the caller would believe its file was decided at the cut.
+  const rule = scorer.decisionRule;
+  if (rule?.threshold && !(isClassification && classes.length === 2 && probabilities)) {
+    throw new Error('bad-policy');
+  }
+  if (rule?.conformal && isClassification && !probabilities) throw new Error('bad-policy');
+  const labelledRows = labelledAt.filter((row) => row >= 0);
+
+  const cut = rule?.threshold && probabilities ? rule.threshold : null;
+  const cutDecisions = cut
+    ? applyThreshold(
+        probabilities!.map((row) => row[1] ?? 0),
+        predictions,
+        cut,
+      )
+    : null;
+  const threshold: AppliedThreshold | undefined =
+    cut && cutDecisions
+      ? {
+          ...cut,
+          rows: rowCount,
+          positives: cutDecisions.positives,
+          changed: cutDecisions.changed,
+          ...(labelledRows.length > 0 && {
+            labelled: {
+              rows: labelledRows.length,
+              atThreshold: decisionMetrics(
+                labelledTruth,
+                labelledRows.map((row) => cutDecisions.decisions[row]),
+                cut,
+                cut.threshold,
+              ),
+              atDefault: decisionMetrics(
+                labelledTruth,
+                labelledRows.map((row) => predictions[row]),
+                cut,
+                0.5,
+              ),
+            },
+          }),
+        }
+      : undefined;
+
+  const quantile = rule?.conformal ?? null;
+  const sets = quantile && probabilities ? setsFor(probabilities, quantile) : null;
+  let conformal: AppliedConformal | undefined;
+  if (quantile) {
+    const covered = labelledRows.filter((row, k) =>
+      sets
+        ? sets[row].includes(labelledTruth[k])
+        : Math.abs(labelledTruth[k] - predictions[row]) <= quantile.qHat + 1e-12,
+    ).length;
+    conformal = {
+      ...quantile,
+      rows: rowCount,
+      ...(sets ? { sets: summarizeSets(sets) } : { halfWidth: quantile.qHat }),
+      ...(labelledRows.length > 0 && { labelled: labelledCoverage(covered, labelledRows.length) }),
+    };
+  }
+
   const preview = predictions.slice(0, PREVIEW_ROWS).map((value, r) => ({
     predicted: label(value),
     ...(hasTarget && actuals[r] !== null ? { actual: actuals[r]! } : {}),
@@ -309,6 +391,7 @@ export function scoreRows(
           decisionStatus: policyDecisions[r].status,
         }
       : {}),
+    ...(cutDecisions ? { thresholdPredicted: label(cutDecisions.decisions[r]) } : {}),
   }));
 
   // The exportable file keeps every original column so it re-joins cleanly.
@@ -317,6 +400,15 @@ export function scoreRows(
     'predicted',
     ...(probabilities ? classes.map((name) => `p_${name}`) : []),
     ...(policyDecisions ? ['policy_decision', 'decision_status'] : []),
+    // V75: `predicted` stays the model's own answer in every scored file; the
+    // decision at the cut sits beside it, so a default file is unchanged and
+    // the rows a threshold moved can be filtered.
+    ...(cutDecisions ? ['threshold_decision'] : []),
+    ...(quantile
+      ? sets
+        ? ['prediction_set', 'set_size']
+        : ['interval_low', 'interval_high']
+      : []),
   ];
   const lines = [csvHeader.map(csvCell).join(',')];
   for (let r = 0; r < rowCount; r++) {
@@ -327,6 +419,13 @@ export function scoreRows(
       const policyClass = policyDecisions[r].policyClass;
       cells.push(csvCell(policyClass === null ? '' : label(policyClass)));
       cells.push(policyDecisions[r].status);
+    }
+    if (cutDecisions) cells.push(csvCell(label(cutDecisions.decisions[r])));
+    if (quantile && sets) {
+      cells.push(csvCell(sets[r].map(label).join(' | ')));
+      cells.push(String(sets[r].length));
+    } else if (quantile) {
+      cells.push(String(predictions[r] - quantile.qHat), String(predictions[r] + quantile.qHat));
     }
     lines.push(cells.join(','));
   }
@@ -342,6 +441,8 @@ export function scoreRows(
     testMetrics,
     ...(decisionSummary ? { decisionSummary } : {}),
     ...(decision ? { decision } : {}),
+    ...(threshold ? { threshold } : {}),
+    ...(conformal ? { conformal } : {}),
     ...(check ? { check } : {}),
     ...(filled.length > 0 ? { filled } : {}),
     preview,

@@ -1157,6 +1157,30 @@
         "malformed_one": "{{count}} row did not match what the file declares: an unclosed quote, or a cell count that differs from the column count. It was read as best it could be — extra cells dropped, missing cells left empty — and it is reported here rather than lost in silence.",
         "malformed_other": "{{count}} rows did not match what the file declares: an unclosed quote, or a cell count that differs from the column count. They were read as best they could be — extra cells dropped, missing cells left empty — and they are reported here rather than lost in silence.",
         "hint": "A column is only rewritten when nearly all of its values are numbers in that format and it would otherwise not be numeric at all. Anything else is left exactly as written. If this reading is wrong, reload the file — the detection is per column, not per file."
+      },
+      "rule": {
+        "thresholdApplied": "Threshold {{threshold}} applied: {{positives}} of {{rows}} rows decided “{{positive}}”, {{changed}} decided otherwise than the model's own answer. The file keeps both: “predicted” is the model's answer, “threshold_decision” the decision.",
+        "thresholdLabelled": "On the {{rows}} labelled rows, with a false alarm at {{costFp}} and a missed case at {{costFn}}: cost {{cost}} at the threshold against {{costDefault}} for the model's own answer (recall {{recall}} % against {{recallDefault}} %, precision {{precision}} % against {{precisionDefault}} %).",
+        "thresholdPaid": "On this file the threshold cost less than the model's own answer.",
+        "thresholdEven": "On this file the threshold cost the same as the model's own answer.",
+        "thresholdCostMore": "On this file the threshold cost more than the model's own answer. A threshold picked on the rows of a run does not always pay on other rows.",
+        "thresholdUnlabelled": "This file has no target column, so whether the threshold pays here cannot be read. A threshold picked on the rows of a run does not always pay on other rows.",
+        "setsApplied": "Sets aimed at {{target}} % written in “prediction_set”: {{single}} rows with one class, {{several}} with several, {{empty}} with none.",
+        "intervalsApplied": "Intervals aimed at {{target}} % written in “interval_low” and “interval_high”: the prediction ± {{half}}, the same margin for every row.",
+        "coverageLabelled": "On the {{rows}} labelled rows: {{coverage}} % covered (95 % interval {{lo}} to {{hi}} %), against {{announced}} % measured on the test split of the run.",
+        "coverageBelow": "That is below the target, interval included: on this file the promise did not hold.",
+        "coverageUnlabelled": "This file has no target column, so the coverage here cannot be measured. It was {{announced}} % on the {{testRows}} test rows of the run and holds only for rows like those: the production check says whether these rows look like them.",
+        "tableNote": "The table reads the model's own answer, as the test column does. The decision at the threshold is read in the lines above.",
+        "manifestThreshold": "Carries a threshold of {{threshold}} (false alarm {{costFp}}, missed case {{costFn}}): scored files are decided at it, beside the model's own answer.",
+        "manifestConformal": "Carries a quantile for a {{target}} % target, with {{coverage}} % measured on {{testRows}} test rows at export: each scored row gets its set or its interval.",
+        "manifestLegacy": "Written before format 6: this file carries no threshold and no quantile, whatever was set when it was exported. Rows get the model's own answer.",
+        "panelApplies": "This threshold now decides scored files and leaves with the model export.",
+        "panelDefault": "At 0.50 the threshold is the model's own answer: scored files and the model export carry no threshold.",
+        "applyConformal": "Write these sets or intervals into scored files and the model export",
+        "applyConformalHint": "Off, a scored file carries the prediction alone. On, each row gets its set or its interval, and the export carries the threshold with the coverage measured here.",
+        "exportCarries": "The model export carries:",
+        "exportThreshold": "threshold {{threshold}}",
+        "exportConformal": "sets or intervals at {{target}} %"
       }
     }
   },

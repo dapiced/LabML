@@ -267,6 +267,34 @@ Quand le jeu de test est trop petit pour le niveau demandé (95 % exige 19
 lignes par moitié), aucun seuil n'est donné et le panneau dit combien de lignes
 manquent.
 
+### Dans un fichier scoré, et dans l'export
+
+Le panneau a une case, « écrire ces ensembles ou intervalles dans les fichiers
+scorés et l'export du modèle », **décochée tant que vous ne la cochez pas** :
+l'analyse tourne d'elle-même après chaque entraînement, et un fichier ne doit
+pas gagner des colonnes que personne n'a choisies. Cochée, chaque ligne scorée
+reçoit son ensemble (`prediction_set`, `set_size`) ou son intervalle
+(`interval_low`, `interval_high`), et l'export porte le seuil avec son niveau,
+les lignes qui l'ont calibré et la couverture mesurée ici. Un modèle réimporté
+écrit alors les mêmes ensembles sur les mêmes lignes.
+
+Le fichier scoré dit ce que le seuil a donné : combien de lignes ont reçu une
+classe, plusieurs, aucune. Quand le fichier porte la cible, il donne aussi la
+couverture observée sur ce fichier, avec son intervalle, à côté de celle
+mesurée sur le jeu de test. Sans cible, il dit que la couverture ne peut pas y
+être mesurée, et renvoie à la vérification en production.
+
+Ce chiffre est une lecture, jamais une promesse, pour deux raisons que le labo
+a mesurées :
+
+- **un seuil tiré de peu de lignes est lui-même un tirage.** Mesuré sur 2 000
+  lignes fraîches de même nature, un seuil à 90 % calibré sur 80 lignes de test
+  a couvert 82, 89 et 90 % selon trois tirages d'entraînement ;
+- **un petit lot bouge beaucoup.** Sur les fichiers de démonstration, dix
+  graines et un quart des lignes mis de côté, la couverture sur ces lignes a
+  valu 76 à 83 % en moyenne pour 80 visés, et de 59 à 100 % sur des lots de 37
+  à 222 lignes. Sur le lot iris dérivé, elle a lu 72 % pour 80 visés.
+
 ## Seuil de décision
 
 Courbe précision-rappel, courbe de calibration, et un seuil que **vous**
@@ -279,6 +307,29 @@ test, qui n'a pas participé au choix. Un seuil choisi sur le jeu de test lui
 serait ajusté, et ses métriques cesseraient d'être une mesure. Quand un run n'a
 pas de jeu de validation contenant les deux classes, aucun seuil n'est suggéré
 et le panneau dit pourquoi.
+
+### Le seuil décide les fichiers scorés
+
+Sur un modèle binaire, le seuil que vous réglez **décide chaque fichier scoré
+et part avec l'export du modèle**. Laissé à 0,50, c'est la réponse du modèle et
+rien ne change : le fichier est le même, au caractère près. Déplacé, un fichier
+scoré gagne une colonne `threshold_decision` à côté de `predicted`, qui reste
+la réponse du modèle, et le résultat compte les lignes décidées autrement.
+L'export porte le seuil avec ses deux coûts, et un modèle réimporté décide les
+mêmes lignes de la même façon.
+
+Jusqu'à V75, le seuil restait dans son panneau : un fichier était décidé à 0,5
+quoi que dise le curseur, et rien ne le disait. Sur titanic, un seuil choisi
+pour un cas manqué cinq fois plus cher qu'une fausse alerte a déplacé 15 à 113
+lignes sur 222.
+
+Quand le fichier porte la cible, le résultat chiffre les deux décisions avec
+vos coûts, côte à côte, et dit laquelle a coûté le moins. Lisez cette ligne.
+Sur dix graines, avec un quart des lignes mis de côté, le seuil suggéré sur la
+validation a coûté moins sur ces lignes pour titanic (119,5 contre 121,3 en
+moyenne) et **plus** pour fraud (17,0 contre 15,2) et pour reviews (14,1 contre
+11,6). Un seuil choisi sur quelques dizaines de lignes de validation est
+lui-même un chiffre bruité.
 
 ## Décider en multiclasse
 
@@ -405,7 +456,10 @@ entraînés suivent. Voir
 Le modèle s'exporte en JSON avec son manifeste : famille, pipeline, versions.
 Il se réimporte dans une session vierge et score un CSV. Une règle de décision
 multiclasse figée voyage avec l'export, et le CSV scoré porte alors deux
-colonnes de plus — voir [la page des formats](/docs/formats). Les cinq raisons
+colonnes de plus — voir [la page des formats](/docs/formats). Depuis le format
+6, le seuil d'un modèle binaire et le quantile conforme voyagent aussi, chacun
+avec sa provenance : un fichier est décidé de la même façon par le run en cours
+et par l'export. Les cinq raisons
 de refus à l'import sont nommées — voir la [page des refus](/docs/refus).
 
 Depuis le format 5, l'export porte aussi une **référence de production** : des

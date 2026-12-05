@@ -132,6 +132,11 @@ panel below the leaderboard answers one precise question: how solid the numbers
 are, whether the ranking is real, how sure the model is of one row, where the
 decision threshold should sit, and where the model fails.
 
+Two more things wait in the [reference](/docs/reference-ml). The leaderboard
+can be ranked on the quality of the probabilities (log loss, Brier) when you
+use the probability and not only the class. And a file with a date column opens
+a forecast, whose band says how many past errors it rests on.
+
 - [Score a new batch](/docs/scorer-un-lot) — the production gesture.
 - [Read a learning curve](/docs/lire-une-courbe) — would more data help?
 - [The method choices](/docs/methode) — why the baseline, the intervals and seed 42.

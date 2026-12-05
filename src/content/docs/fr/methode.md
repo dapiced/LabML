@@ -55,6 +55,12 @@ ensemble de classes ou une valeur avec une marge, à la couverture que vous
 choisissez, et la couverture réellement mesurée sur le jeu de test est affichée
 à côté de la cible.
 
+La même règle vaut partout où le labo annonce un taux. La bande de prévision
+montre combien de prévisions passées y sont tombées, les ensembles écrits dans
+un fichier scoré montrent la couverture observée sur ce fichier, et un seuil
+appliqué à un lot est chiffré contre la réponse du modèle. Un chiffre visé est
+toujours affiché avec le chiffre mesuré.
+
 ## Pourquoi la graine 42, partout
 
 Tout ce qui tire au hasard dans LabML — le découpage, l'initialisation, les

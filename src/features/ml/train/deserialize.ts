@@ -23,8 +23,11 @@ import type { Cell } from '@/features/ml/data/types';
 import type { MetricMap, ModelKey } from '@/features/ml/train/types';
 import type { MulticlassDecisionPolicy } from '@/features/ml/train/multiclass-decision';
 import { parseReference, type ProductionReference } from '@/features/ml/train/production-check';
+import { parseDecisionRule, type DecisionRule } from '@/features/ml/train/decision-rule';
 
 export interface ImportedManifest {
+  /** V75: the format the file was written in, so an older one can say what it lacks. */
+  formatVersion: number;
   model: ModelKey;
   isClassification: boolean;
   target: string;
@@ -38,6 +41,8 @@ export interface ImportedManifest {
   /** Source columns the pipeline needs on any file to score. */
   featureColumns: string[];
   decisionPolicy?: MulticlassDecisionPolicy;
+  /** V75: the binary threshold and the conformal quantile the export carried. */
+  decisionRule?: DecisionRule;
   /**
    * V61: what the columns and the answers looked like at export. Absent on
    * exports before format 5, and when the block in the file is not a complete
@@ -223,7 +228,8 @@ export function deserializeModel(text: string): ImportedModel {
   // v2 (v22) and v3 (v24, adds TF-IDF text specs) both carry a full pipeline
   // manifest, so both stay importable; v1 predates it and cannot score a CSV.
   // v5 (V61) adds an optional production reference and changes nothing else.
-  if (![2, 3, 4, 5].includes(data.formatVersion as number)) {
+  // v6 (V75) adds an optional decision rule, and changes nothing else either.
+  if (![2, 3, 4, 5, 6].includes(data.formatVersion as number)) {
     throw new Error(`unsupported-version:${String(data.formatVersion ?? '?')}`);
   }
   const parameters = data.parameters as { kind?: string } | undefined;
@@ -245,7 +251,7 @@ export function deserializeModel(text: string): ImportedModel {
     if (typeof rawPolicy !== 'object' || rawPolicy === null) throw new Error('bad-manifest');
     const thresholds = rawPolicy.thresholds;
     if (
-      (data.formatVersion !== 4 && data.formatVersion !== 5) ||
+      ![4, 5, 6].includes(data.formatVersion as number) ||
       !isClassification ||
       classes.length <= 2 ||
       !Array.isArray(thresholds) ||
@@ -290,17 +296,29 @@ export function deserializeModel(text: string): ImportedModel {
     throw new Error('bad-manifest', { cause: error });
   }
 
+  // V75: a rule decides rows, so unlike the reference below it is never
+  // dropped: a block that is not a whole rule for this model refuses the file.
+  // A format before 6 has no such block; one that carries it was edited.
+  if (data.decisionRule !== undefined && data.formatVersion !== 6) throw new Error('bad-manifest');
+  const decisionRule = parseDecisionRule(data.decisionRule, {
+    isClassification,
+    classCount: classes.length,
+    hasProbabilities: model.predictProba !== undefined,
+  });
+
   // V61: a reference that cannot be trusted is dropped, not fatal. The model
   // is whole without it; only the drift signals need it.
   const reference = data.reference === undefined ? null : parseReference(data.reference);
 
   return {
     manifest: {
+      formatVersion: data.formatVersion as number,
       model: data.model as ModelKey,
       isClassification,
       target: data.target,
       classes,
       ...(decisionPolicy ? { decisionPolicy } : {}),
+      ...(decisionRule ? { decisionRule } : {}),
       seed: typeof data.seed === 'number' ? data.seed : 0,
       createdAt: typeof data.createdAt === 'number' ? data.createdAt : null,
       sourceDataset:

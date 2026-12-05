@@ -147,6 +147,31 @@ pas une erreur du modèle.
 
 Sans règle attachée au modèle, ces colonnes n'apparaissent pas du tout.
 
+Un modèle binaire dont vous avez déplacé le **seuil** hors de 0,50, et un modèle
+dont vous avez demandé d'écrire les **ensembles de prédiction**, ajoutent les
+leurs :
+
+| Colonne                         | Contenu                                                                  |
+| ------------------------------- | ------------------------------------------------------------------------ |
+| `threshold_decision`            | La classe décidée à votre seuil. `predicted` reste la réponse du modèle. |
+| `prediction_set`, `set_size`    | Les classes de l'ensemble de la ligne, jointes par `\|`, et leur nombre. |
+| `interval_low`, `interval_high` | En régression : la prédiction moins et plus la même marge.               |
+
+Au-dessus du tableau des métriques, le résultat compte ce que chacun a fait :
+les lignes que le seuil a décidées autrement que le modèle, et les lignes avec
+une classe, plusieurs ou aucune. Avec la cible dans le fichier, il va plus
+loin : le coût du seuil contre celui de la réponse du modèle, chiffré avec vos
+deux coûts, et la couverture observée sur le fichier à côté de celle mesurée
+sur le jeu de test. Ce sont deux lectures sur ce fichier. Un seuil choisi sur
+les lignes d'un run ne paie pas toujours sur d'autres lignes, et une couverture
+ne vaut que pour des lignes comme celles qui l'ont calibrée : la
+[référence](/docs/reference-ml) donne les chiffres mesurés sur les fichiers de
+démonstration.
+
+Les mêmes colonnes et les mêmes comptes sortent d'un modèle réimporté depuis
+son export, qui porte le seuil et le quantile depuis le format 6. Le tableau
+des métriques continue de lire la réponse du modèle, comme la colonne de test.
+
 ## Les cellules remplies dans le fichier scoré
 
 Un fichier scoré est rempli comme les lignes d'entraînement l'ont été : un nombre

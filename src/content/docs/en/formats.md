@@ -53,7 +53,7 @@ TF-IDF vocabulary where relevant) and a manifest:
 ```json
 {
   "app": "LabML",
-  "formatVersion": 5,
+  "formatVersion": 6,
   "model": "logistic",
   "task": "classification",
   "target": "survived",
@@ -70,7 +70,7 @@ TF-IDF vocabulary where relevant) and a manifest:
 ```
 
 `app` and `formatVersion` are checked before anything else: JSON that is not a
-LabML export is refused by name (`not-labml`), not by a crash. Versions 2 to 5
+LabML export is refused by name (`not-labml`), not by a crash. Versions 2 to 6
 re-import; anything older or newer is refused by name
 (`unsupported-version:N`). An incomplete manifest is refused (`bad-manifest`)
 rather than completed by guesswork — an export that cannot be trusted to predict
@@ -126,8 +126,8 @@ the order of `classes`:
 { "decisionPolicy": { "thresholds": [0.5, 0.4, 0.6] } }
 ```
 
-It is accepted only when all four conditions hold: `formatVersion` is 4 or 5,
-the task is a classification, `classes` has more than two entries, and `thresholds`
+It is accepted only when all four conditions hold: `formatVersion` is 4, 5 or
+6, the task is a classification, `classes` has more than two entries, and `thresholds`
 is an array of the same length whose every value is a finite number between 0
 and 1. Otherwise the import is refused (`bad-manifest`) — a half-readable
 decision rule is a wrong decision rule.
@@ -136,6 +136,46 @@ When an imported model carries that policy, scoring a batch adds two columns to
 the output CSV: `policy_decision`, the elected class — **empty** when the rule
 abstains — and `decision_status`, which reads `decided` or `abstained`. Without
 a policy, neither column appears.
+
+### The decision rule
+
+Since format 6 an export may carry a `decisionRule` key with one or both of two
+blocks: the threshold of a binary model, and the conformal quantile.
+
+```json
+{
+  "decisionRule": {
+    "threshold": { "threshold": 0.3, "costFp": 1, "costFn": 5 },
+    "conformal": {
+      "alpha": 0.1,
+      "qHat": 0.62,
+      "calibrationRows": 48,
+      "testRows": 96,
+      "coverage": 0.917
+    }
+  }
+}
+```
+
+Each figure leaves with where it comes from: the threshold with the two costs
+set beside it, the quantile with its level (`alpha` 0.1 aims at 90 %), the rows
+that calibrated it and the coverage measured on the test split at export.
+
+A rule decides rows, so unlike the production reference it is **never set
+aside**: a block that is not a whole rule for this model refuses the file
+(`bad-manifest`). `threshold` needs a binary classifier that gives
+probabilities, a cut strictly between 0 and 1 and two costs that are not
+negative. `conformal` needs a level strictly between 0 and 1, a quantile that
+is not negative (and at most 1 for a classifier, which must give
+probabilities), whole positive row counts and a coverage between 0 and 1. A
+`decisionRule` in a file whose `formatVersion` is below 6 is refused too: no
+such file was written by LabML.
+
+When the model carries a threshold, a scored CSV gains `threshold_decision`.
+With a quantile it gains `prediction_set` and `set_size` (classes joined by
+`|`, an empty cell for an empty set), or `interval_low` and `interval_high`
+for a regression. `predicted` stays the model's own answer in every case.
+Exports of formats 2 to 5 carry no rule, load as before, and the panel says so.
 
 ## The reference profile
 
