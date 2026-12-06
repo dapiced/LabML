@@ -17,6 +17,7 @@ summary: What LabML reads, what it writes, and the exact shape of the model mani
 | JSON                 | SQL console         | array of objects                                      |
 | LabML model (.json)  | ML Lab              | an export, re-imported — see below                    |
 | LabML recipe (.json) | Data Studio         | an exported recipe, replayed                          |
+| LabML backup (.json) | ML Lab              | runs, ledger, kept datasets: merged, see below        |
 | Image                | vision              | JPEG, PNG, WebP — whatever the browser decodes        |
 
 ### Encoding and decimal separator
@@ -43,6 +44,7 @@ silence.
 | HTML           | run report, self-contained and readable offline                                                  |
 | HTML, Markdown | model card of a run: what it is for, built on, worth, and what was never checked                 |
 | Python         | a run as a scikit-learn script: the rows of each split, the preprocessing, each model translated |
+| JSON           | a backup of the run history, the test-set ledger and, by choice, the kept datasets               |
 
 ## The model manifest
 
@@ -233,13 +235,51 @@ unknown format, a column with no reading, an unknown rule, a rule naming a
 column the contract does not describe. A clause silently dropped would be a
 check silently skipped.
 
+## The backup file
+
+One JSON file holds what the ML Lab keeps in the browser. Its first field names
+the format, so a file that is something else is refused before anything is
+read from it:
+
+```json
+{
+  "format": "labml-backup/1",
+  "app": "1.76.0",
+  "exportedAt": 1796519166562,
+  "runs": [],
+  "ledger": [],
+  "datasets": null
+}
+```
+
+| Field      | Contents                                                                                       |
+| ---------- | ---------------------------------------------------------------------------------------------- |
+| `runs`     | every stored run as the history holds it: configuration, metrics, analyses, notes, never rows  |
+| `ledger`   | every reading of the test-set ledger: fingerprints, no column name                             |
+| `datasets` | the kept datasets, compressed; `null` when they were left out, an empty list when none is kept |
+
+A run points at its dataset by a number that only means something in the
+browser that wrote the file. A restore gives each dataset a new number and
+re-points the runs; a run whose dataset is not restored loses the link, and the
+report counts it.
+
+Each dataset costs about one and a half times its stored size in the file
+(measured 1.45 to 1.47): its text is compressed into units that take two bytes
+in the browser and about three in a file. The card announces the file size.
+
+A file that is not a whole backup is **refused, not restored in part**: a
+malformed run, reading or dataset names its table and its position, and nothing
+is written. A file written by a later format is refused too, since it may hold
+tables this version does not know.
+
 ## The limits
 
-| Limit          | Value                  | Why                                                                                  |
-| -------------- | ---------------------- | ------------------------------------------------------------------------------------ |
-| Memory budget  | rows × columns, capped | reading stops and says so (`too-large`) instead of killing the tab, in every section |
-| Served file    | 25 MiB                 | Cloudflare Pages hard limit; the language model is split to respect it               |
-| Target classes | at most 20             | beyond that the task is no longer a usable classification                            |
+| Limit          | Value                  | Why                                                                                   |
+| -------------- | ---------------------- | ------------------------------------------------------------------------------------- |
+| Memory budget  | rows × columns, capped | reading stops and says so (`too-large`) instead of killing the tab, in every section  |
+| Served file    | 25 MiB                 | Cloudflare Pages hard limit; the language model is split to respect it                |
+| Target classes | at most 20             | beyond that the task is no longer a usable classification                             |
+| Backup file    | 256 MiB                | above any backup the lab writes; a larger file is refused unread (`backup-too-large`) |
 
 ## Where to go next
 

@@ -206,6 +206,11 @@ dé-lit pas son jeu de test. Il garde une empreinte de chaque configuration,
 jamais un nom de colonne ni une ligne. Le compte, tel qu'il était, rejoint le
 run, son rapport et les limites de sa fiche de modèle.
 
+Parce qu'il vit dans le navigateur, le registre se perd avec le stockage du
+navigateur, et un registre perdu repart à « première lecture » sans un mot. Une
+[sauvegarde](/docs/sauvegarder-et-restaurer) l'emporte, et en restaurer une ne
+peut qu'ajouter des lectures, jamais en retirer.
+
 ## Le classement est-il réel ?
 
 À la demande : 5 répétitions × 2 moitiés, dix ajustements par famille, avec
@@ -543,6 +548,32 @@ laissées vides là où il n'y a pas de bande.
 Deux runs côte à côte (`/ml/compare/:a/:b`) ou jusqu'à six
 (`/ml/compare-many/:ids`) : configuration, variables ajoutées ou retirées,
 classement par modèle, incertitude croisée.
+
+## Sauvegarder ce que garde le navigateur
+
+La carte **Sauvegarde**, sous l'historique, écrit un seul fichier avec les
+runs, le registre et, au choix, les jeux gardés, et fusionne un tel fichier au
+retour.
+
+- **Fusionner, jamais remplacer.** Ce que le fichier porte et que le
+  navigateur n'a pas est ajouté ; ce que les deux portent est laissé tel quel
+  et compté. Rien n'est supprimé, et restaurer deux fois le même fichier ne
+  change rien.
+- **Comment un run est reconnu.** À l'instant où il a été enregistré, à son
+  fichier, à sa cible et à sa graine, pas à son nom : un run renommé reste le
+  même run.
+- **Comment un jeu est reconnu.** À son nom et à son contenu entier. Deux
+  fichiers différents de même nom restent tous les deux.
+- **Les jeux sont un choix.** Avec eux, le fichier contient les données
+  elles-mêmes ; sans eux, les runs reviennent sans le lien vers leurs données,
+  et le compte rendu dit combien.
+- **Le budget du navigateur tient.** Un jeu restauré qui ne tient pas dans le
+  budget de 50 Mo des jeux gardés est laissé de côté et compté, jamais tronqué.
+- **La promesse de stockage.** La carte dit si le navigateur garde ce stockage
+  tant que vous ne l'effacez pas, et le lui demande sur un clic. La réponse
+  appartient au navigateur.
+
+Le pas-à-pas est sur [sa propre page](/docs/sauvegarder-et-restaurer).
 
 ## Et ensuite ?
 

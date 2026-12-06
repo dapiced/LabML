@@ -6,6 +6,10 @@ entry per wave, newest first; the first six waves (V1–V6, the MVP) predate the
 are recorded in PLAN.md §B and §J. Each entry carries the opening sentence of its row and
 the reason the wave was built.
 
+## V76 — A backup of what the browser keeps
+
+G7.
+
 ## V75 — Decisions apply, and travel with the export
 
 G6.

@@ -1181,6 +1181,58 @@
         "exportCarries": "L'export du modèle porte :",
         "exportThreshold": "seuil {{threshold}}",
         "exportConformal": "ensembles ou intervalles à {{target}} %"
+      },
+      "backup": {
+        "title": "Sauvegarde",
+        "note": "Un seul fichier, construit dans cet onglet et enregistré par vous. Rien n'est envoyé nulle part.",
+        "storage": {
+          "persistent": "Le navigateur garde ce stockage tant que vous ne l'effacez pas vous-même.",
+          "best-effort": "Le navigateur peut effacer ce stockage de lui-même quand le disque se remplit.",
+          "unknown": "Ce navigateur ne dit pas combien de temps il garde ce stockage.",
+          "usage": "{{size}} utilisés par ce site, cache de l'application compris.",
+          "ask": "Demander au navigateur de le garder",
+          "granted": "Accordé : le navigateur n'effacera ce stockage que si vous le lui demandez. Un fichier de sauvegarde reste ce qui survit à un profil perdu ou à un nouveau poste.",
+          "declined": "Le navigateur a dit non. Les navigateurs fondés sur Chromium décident seuls, d'après l'usage du site (installé, en favori, visité souvent), sans vous poser la question. Le fichier de sauvegarde ne dépend pas de cette réponse."
+        },
+        "count": {
+          "runs_one": "{{count}} run",
+          "runs_other": "{{count}} runs",
+          "datasets_one": "{{count}} jeu de données",
+          "datasets_other": "{{count}} jeux de données",
+          "readings_one": "{{count}} lecture du registre",
+          "readings_other": "{{count}} lectures du registre"
+        },
+        "holds": "Le fichier contiendra {{runs}} et {{readings}}.",
+        "include": "Inclure les jeux gardés",
+        "includeDetail_one": "{{count}} jeu, environ {{size}} dans le fichier",
+        "includeDetail_other": "{{count}} jeux, environ {{size}} dans le fichier",
+        "includeWarning": "Le fichier contiendra alors les données elles-mêmes. Rangez-le là où ces données ont le droit d'être.",
+        "excludedNote": "Sans les jeux, les runs restaurés reviennent sans le lien vers leurs données.",
+        "noDatasets": "Aucun jeu n'est gardé dans ce navigateur : le fichier ne porte que des chiffres, jamais vos données.",
+        "download": "Télécharger la sauvegarde",
+        "restore": "Restaurer une sauvegarde…",
+        "mergeRule": "La restauration fusionne : ce qui manque est ajouté, ce qui est déjà là est laissé tel quel et compté, rien n'est supprimé.",
+        "written": "Sauvegarde écrite : {{runs}}, {{datasets}}, {{readings}}, {{size}}.",
+        "report": {
+          "title": "Restauré depuis {{name}}",
+          "runs": "Runs : {{added}} ajoutés, {{present}} déjà présents.",
+          "datasets": "Jeux de données : {{added}} ajoutés, {{present}} déjà présents, {{refused}} refusés.",
+          "datasetsAbsent": "Jeux de données : le fichier a été écrit sans eux.",
+          "ledger": "Lectures du registre : {{added}} ajoutées, {{present}} déjà présentes.",
+          "unlinked_one": "{{count}} run est revenu sans le lien vers ses données : son jeu n'a pas été restauré dans ce navigateur.",
+          "unlinked_other": "{{count}} runs sont revenus sans le lien vers leurs données : leurs jeux n'ont pas été restaurés dans ce navigateur.",
+          "refusedNote_one": "{{count}} jeu ne tient pas dans le budget du navigateur et a été laissé de côté. Oubliez un jeu ci-dessus, puis restaurez le même fichier.",
+          "refusedNote_other": "{{count}} jeux ne tiennent pas dans le budget du navigateur et ont été laissés de côté. Oubliez un jeu ci-dessus, puis restaurez le même fichier.",
+          "nothingNew": "Rien de nouveau : ce navigateur contenait déjà tout ce que porte le fichier."
+        },
+        "error": {
+          "backup-not-json": "Ce fichier n'est pas du JSON : ce n'est donc pas une sauvegarde LabML. Rien n'a été restauré.",
+          "backup-not-a-backup": "Ce fichier JSON n'est pas une sauvegarde LabML. Rien n'a été restauré.",
+          "backup-newer-version": "Cette sauvegarde a été écrite par une version plus récente de LabML (format {{detail}}). Mettez l'application à jour, puis restaurez-la. Rien n'a été restauré.",
+          "backup-bad-entry": "Cette sauvegarde contient une entrée malformée ({{detail}}). Rien n'a été restauré.",
+          "backup-too-large": "Ce fichier dépasse toute sauvegarde que LabML écrit ({{limit}}). Il n'a pas été lu.",
+          "unexpected": "L'opération a échoué et rien n'a été écrit : {{detail}}"
+        }
       }
     }
   },

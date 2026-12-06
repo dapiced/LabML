@@ -7,6 +7,7 @@ import { Badge } from '@/components/ui/badge';
 import { buttonVariants } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Eyebrow } from '@/components/ui/eyebrow';
+import { LiveBackupPanel } from '@/features/ml/components/BackupPanel';
 import { db } from '@/features/ml/projects/db';
 import { formatSize } from '@/features/ml/projects/dataset-storage';
 import { useLabStore } from '@/features/ml/lab-store';
@@ -272,6 +273,7 @@ export function RunsHistory() {
       </Card>
 
       <SavedDatasets />
+      <LiveBackupPanel />
     </section>
   );
 }

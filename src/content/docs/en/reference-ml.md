@@ -190,6 +190,11 @@ not un-read its test set. It stores a fingerprint of each configuration, never
 a column name or a row. The count as it stood joins the run, its report and the
 limits of its model card.
 
+Because it lives in the browser, the ledger is lost with the browser's storage,
+and a lost ledger restarts at « first reading » without a word. A
+[backup](/docs/sauvegarder-et-restaurer) carries it, and restoring one can only
+add readings, never remove any.
+
 ## Is the ranking real?
 
 On demand: 5 repetitions × 2 halves, ten fits per family, with a mean, a spread,
@@ -497,6 +502,30 @@ empty where there is no band.
 Two runs side by side (`/ml/compare/:a/:b`) or up to six
 (`/ml/compare-many/:ids`): configuration, features added or removed, per-model
 leaderboard, cross-run uncertainty.
+
+## Backing up what the browser keeps
+
+The **Backup** card under the history writes one file with the runs, the
+ledger and, by choice, the kept datasets, and merges such a file back.
+
+- **Merge, never replace.** What the file holds and the browser lacks is
+  added; what both hold is left as it is and counted. Nothing is deleted, and
+  restoring the same file twice changes nothing.
+- **How a run is recognised.** By the instant it was saved, its file, its
+  target and its seed, not by its name: a run you renamed is still the same
+  run.
+- **How a dataset is recognised.** By its name and its full content. Two
+  different files of the same name both stay.
+- **Datasets are a choice.** With them the file contains the data itself;
+  without them the runs come back without the link to their data, and the
+  report counts how many.
+- **The browser budget holds.** A restored dataset that does not fit the 50 MB
+  kept-dataset budget is left out and counted, never trimmed.
+- **The storage promise.** The card shows whether the browser keeps this
+  storage until you clear it, and asks it to on a click. The answer is the
+  browser's own.
+
+The step-by-step is on [its own page](/docs/sauvegarder-et-restaurer).
 
 ## Where to go next
 

@@ -67,6 +67,12 @@ export const REFUSALS: Refusal[] = [
   { code: 'unsupported-version', audience: 'visitor', area: 'import' },
   { code: 'bad-manifest', audience: 'visitor', area: 'import' },
   { code: 'unsupported-kind', audience: 'visitor', area: 'import' },
+  // V76: a backup is restored whole or not at all.
+  { code: 'backup-not-json', audience: 'visitor', area: 'import' },
+  { code: 'backup-not-a-backup', audience: 'visitor', area: 'import' },
+  { code: 'backup-newer-version', audience: 'visitor', area: 'import' },
+  { code: 'backup-bad-entry', audience: 'visitor', area: 'import' },
+  { code: 'backup-too-large', audience: 'visitor', area: 'import' },
 
   // --- Reading a file, in any section (V54: one ingestion, one budget) ---
   { code: 'too-large', audience: 'visitor', area: 'data' },

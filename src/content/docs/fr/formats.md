@@ -17,6 +17,7 @@ summary: Ce que LabML lit, ce qu'il écrit, et la forme exacte du manifeste de m
 | JSON                  | console SQL         | tableau d'objets                                                   |
 | Modèle LabML (.json)  | ML Lab              | export réimporté, voir plus bas                                    |
 | Recette LabML (.json) | Data Studio         | recette exportée puis rejouée                                      |
+| Sauvegarde LabML      | ML Lab              | runs, registre, jeux gardés : fusionnés, voir plus bas             |
 | Image                 | vision              | JPEG, PNG, WebP — tout ce que le navigateur décode                 |
 
 ### Encodage et séparateur décimal
@@ -43,6 +44,7 @@ annoncée plutôt que tranchée en silence.
 | HTML           | rapport de run, autonome et lisible hors ligne                                                               |
 | HTML, Markdown | fiche de modèle d'un run : son usage, ses données, sa valeur, et ce qui n'a jamais été vérifié               |
 | Python         | une exécution en script scikit-learn : les lignes de chaque découpe, le prétraitement, chaque modèle traduit |
+| JSON           | une sauvegarde de l'historique des runs, du registre du jeu de test et, au choix, des jeux gardés            |
 
 ## Le manifeste de modèle
 
@@ -237,13 +239,53 @@ partie** : un format inconnu, une colonne sans lecture, une règle inconnue, une
 règle qui nomme une colonne que le contrat ne décrit pas. Une clause écartée en
 silence serait une vérification sautée en silence.
 
+## Le fichier de sauvegarde
+
+Un seul fichier JSON porte ce que le ML Lab garde dans le navigateur. Son
+premier champ nomme le format : un fichier qui est autre chose est refusé avant
+qu'on y lise quoi que ce soit.
+
+```json
+{
+  "format": "labml-backup/1",
+  "app": "1.76.0",
+  "exportedAt": 1796519166562,
+  "runs": [],
+  "ledger": [],
+  "datasets": null
+}
+```
+
+| Champ      | Contenu                                                                                                       |
+| ---------- | ------------------------------------------------------------------------------------------------------------- |
+| `runs`     | chaque run stocké tel que l'historique le tient : configuration, métriques, analyses, notes, jamais de lignes |
+| `ledger`   | chaque lecture du registre du jeu de test : des empreintes, aucun nom de colonne                              |
+| `datasets` | les jeux gardés, compressés ; `null` s'ils ont été laissés de côté, une liste vide si aucun n'est gardé       |
+
+Un run désigne son jeu par un numéro qui n'a de sens que dans le navigateur qui
+a écrit le fichier. Une restauration donne à chaque jeu un nouveau numéro et
+refait pointer les runs ; un run dont le jeu n'est pas restauré perd ce lien,
+et le compte rendu le compte.
+
+Chaque jeu coûte environ une fois et demie sa taille stockée dans le fichier
+(mesuré : 1,45 à 1,47) : son texte est compressé en unités qui prennent deux
+octets dans le navigateur et environ trois dans un fichier. La carte annonce la
+taille dans le fichier.
+
+Un fichier qui n'est pas une sauvegarde entière est **refusé, pas restauré en
+partie** : un run, une lecture ou un jeu malformé nomme sa table et sa
+position, et rien n'est écrit. Un fichier écrit dans un format plus récent est
+refusé aussi, puisqu'il peut porter des tables que cette version ne connaît
+pas.
+
 ## Les limites
 
-| Limite           | Valeur                     | Pourquoi                                                                                              |
-| ---------------- | -------------------------- | ----------------------------------------------------------------------------------------------------- |
-| Budget mémoire   | lignes × colonnes plafonné | la lecture s'arrête et le dit (`too-large`), plutôt que de faire tomber l'onglet, dans chaque section |
-| Fichier servi    | 25 Mio                     | limite dure de Cloudflare Pages ; le modèle de langage est découpé pour la respecter                  |
-| Classes de cible | 20 au plus                 | au-delà, la tâche n'est plus une classification exploitable                                           |
+| Limite           | Valeur                     | Pourquoi                                                                                                     |
+| ---------------- | -------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| Budget mémoire   | lignes × colonnes plafonné | la lecture s'arrête et le dit (`too-large`), plutôt que de faire tomber l'onglet, dans chaque section        |
+| Fichier servi    | 25 Mio                     | limite dure de Cloudflare Pages ; le modèle de langage est découpé pour la respecter                         |
+| Classes de cible | 20 au plus                 | au-delà, la tâche n'est plus une classification exploitable                                                  |
+| Sauvegarde       | 256 Mio                    | au-dessus de toute sauvegarde écrite ici ; un fichier plus gros est refusé sans être lu (`backup-too-large`) |
 
 ## Et ensuite ?
 
