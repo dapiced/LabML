@@ -1181,6 +1181,58 @@
         "exportCarries": "The model export carries:",
         "exportThreshold": "threshold {{threshold}}",
         "exportConformal": "sets or intervals at {{target}} %"
+      },
+      "backup": {
+        "title": "Backup",
+        "note": "One file, built in this tab and saved by you. Nothing is sent anywhere.",
+        "storage": {
+          "persistent": "The browser keeps this storage until you clear it yourself.",
+          "best-effort": "The browser may clear this storage on its own when the disk fills up.",
+          "unknown": "This browser does not say how long it keeps this storage.",
+          "usage": "{{size}} used by this site, application cache included.",
+          "ask": "Ask the browser to keep it",
+          "granted": "Granted: the browser will only clear this storage if you ask it to. A backup file is still what survives a lost profile or a new machine.",
+          "declined": "The browser said no. Chromium-based browsers decide alone, from how the site is used (installed, bookmarked, visited often), and do not ask you. The backup file does not depend on that answer."
+        },
+        "count": {
+          "runs_one": "{{count}} run",
+          "runs_other": "{{count}} runs",
+          "datasets_one": "{{count}} dataset",
+          "datasets_other": "{{count}} datasets",
+          "readings_one": "{{count}} ledger reading",
+          "readings_other": "{{count}} ledger readings"
+        },
+        "holds": "The file will hold {{runs}} and {{readings}}.",
+        "include": "Include the kept datasets",
+        "includeDetail_one": "{{count}} dataset, about {{size}} in the file",
+        "includeDetail_other": "{{count}} datasets, about {{size}} in the file",
+        "includeWarning": "The file will then contain the data itself. Store it where that data is allowed to be.",
+        "excludedNote": "Without the datasets, the restored runs come back without the link to their data.",
+        "noDatasets": "No dataset is kept in this browser: the file carries figures only, never your data.",
+        "download": "Download the backup",
+        "restore": "Restore a backup…",
+        "mergeRule": "Restoring merges: what is missing is added, what is already here is left as it is and counted, nothing is deleted.",
+        "written": "Backup written: {{runs}}, {{datasets}}, {{readings}}, {{size}}.",
+        "report": {
+          "title": "Restored from {{name}}",
+          "runs": "Runs: {{added}} added, {{present}} already here.",
+          "datasets": "Datasets: {{added}} added, {{present}} already here, {{refused}} refused.",
+          "datasetsAbsent": "Datasets: the file was written without them.",
+          "ledger": "Ledger readings: {{added}} added, {{present}} already here.",
+          "unlinked_one": "{{count}} run came back without the link to its data: its dataset was not restored in this browser.",
+          "unlinked_other": "{{count}} runs came back without the link to their data: their datasets were not restored in this browser.",
+          "refusedNote_one": "{{count}} dataset does not fit the browser budget and was left out. Forget a dataset above, then restore the same file again.",
+          "refusedNote_other": "{{count}} datasets do not fit the browser budget and were left out. Forget a dataset above, then restore the same file again.",
+          "nothingNew": "Nothing new: this browser already held everything in the file."
+        },
+        "error": {
+          "backup-not-json": "This file is not JSON, so it is not a LabML backup. Nothing was restored.",
+          "backup-not-a-backup": "This JSON file is not a LabML backup. Nothing was restored.",
+          "backup-newer-version": "This backup was written by a later version of LabML (format {{detail}}). Update the app, then restore it. Nothing was restored.",
+          "backup-bad-entry": "This backup has a malformed entry ({{detail}}). Nothing was restored.",
+          "backup-too-large": "This file is larger than any backup LabML writes ({{limit}}). It was not read.",
+          "unexpected": "The operation failed and nothing was written: {{detail}}"
+        }
       }
     }
   },

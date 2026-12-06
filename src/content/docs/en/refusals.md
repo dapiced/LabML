@@ -60,6 +60,19 @@ stage reading stopped.
 | `bad-manifest`        | The manifest is incomplete — this export cannot be trusted to predict | Export again; do not force it             |
 | `unsupported-kind`    | Unknown model family in this export                                   | Export again from this version of LabML   |
 
+## ML Lab: restoring a backup
+
+A backup is restored whole or not at all: each of these stops before a single
+row is written.
+
+| Refusal                | What triggers it                                                       | What to do                                                 |
+| ---------------------- | ---------------------------------------------------------------------- | ---------------------------------------------------------- |
+| `backup-not-json`      | The file is not JSON                                                   | Choose the file the Backup card downloaded, unmodified     |
+| `backup-not-a-backup`  | It is JSON, but its first field does not name a LabML backup           | A model export goes to « Import a model », not here        |
+| `backup-newer-version` | The backup was written by a later format; the detail gives its number  | Update the app, then restore the same file                 |
+| `backup-bad-entry`     | A run, a ledger reading or a dataset is malformed; the detail names it | Write the backup again; a hand-edited file is not repaired |
+| `backup-too-large`     | The file is larger than any backup the lab writes; it is not read      | Check the file; a real backup stays far below that size    |
+
 ## Reading a file
 
 The same refusal in the ML Lab, the Data Studio and the data assistant: one

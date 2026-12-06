@@ -60,6 +60,19 @@ quel étage la lecture s'est arrêtée.
 | `bad-manifest`        | Le manifeste est incomplet — cet export ne peut pas être cru pour prédire | Réexportez ; ne forcez pas                              |
 | `unsupported-kind`    | Famille de modèle inconnue dans cet export                                | Réexportez depuis cette version de LabML                |
 
+## ML Lab : restaurer une sauvegarde
+
+Une sauvegarde est restaurée en entier ou pas du tout : chacun de ces refus
+s'arrête avant qu'une seule ligne soit écrite.
+
+| Refus                  | Ce qui le déclenche                                                         | Quoi faire                                                              |
+| ---------------------- | --------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| `backup-not-json`      | Le fichier n'est pas du JSON                                                | Choisissez le fichier téléchargé par la carte Sauvegarde, intact        |
+| `backup-not-a-backup`  | C'est du JSON, mais son premier champ ne nomme pas une sauvegarde LabML     | Un export de modèle va dans « Importer un modèle », pas ici             |
+| `backup-newer-version` | La sauvegarde vient d'un format plus récent ; le détail donne son numéro    | Mettez l'application à jour, puis restaurez le même fichier             |
+| `backup-bad-entry`     | Un run, une lecture du registre ou un jeu est malformé ; le détail le nomme | Réécrivez la sauvegarde ; un fichier modifié à la main n'est pas réparé |
+| `backup-too-large`     | Le fichier dépasse toute sauvegarde que le labo écrit ; il n'est pas lu     | Vérifiez le fichier ; une vraie sauvegarde reste très en dessous        |
+
 ## Lecture d'un fichier
 
 Le même refus dans le ML Lab, le Data Studio et l'assistant de données : un

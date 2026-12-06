@@ -46,11 +46,11 @@ export function encodeShareFragment(record: RunRecord): string {
  * So the shape is checked against what the view actually reads. Anything short
  * of that returns `null`, and the page shows the refusal it already has.
  */
-const isObject = (value: unknown): value is Record<string, unknown> =>
+export const isObject = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 
 /** The fields `RunView` dereferences without guarding — all of them. */
-function isRenderable(payload: Record<string, unknown>): boolean {
+export function isRenderable(payload: Record<string, unknown>): boolean {
   if (typeof payload.name !== 'string' || typeof payload.target !== 'string') return false;
   if (typeof payload.createdAt !== 'number' || typeof payload.seed !== 'number') return false;
   if (typeof payload.taskType !== 'string') return false;
@@ -71,7 +71,7 @@ function isRenderable(payload: Record<string, unknown>): boolean {
 const isCount = (value: unknown): value is number =>
   typeof value === 'number' && Number.isInteger(value) && value >= 1;
 
-function isLedger(value: unknown): boolean {
+export function isLedger(value: unknown): boolean {
   return isObject(value) && isCount(value.reads) && isCount(value.splits);
 }
 
