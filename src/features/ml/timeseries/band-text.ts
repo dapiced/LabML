@@ -1,7 +1,6 @@
 import { BAND_MIN_ERRORS } from '@/features/ml/timeseries/backtest';
 import type { ForecastPayload } from '@/features/ml/timeseries/run';
-
-type Translate = (key: string, options?: Record<string, unknown>) => string;
+import type { Translate } from '@/lib/translate';
 
 /**
  * V74: what the band of a forecast rests on, as sentences. Shared by the panel,

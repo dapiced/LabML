@@ -4,8 +4,7 @@
  */
 import type { DecisionRule } from '@/features/ml/train/decision-rule';
 import type { BatchScore } from '@/features/ml/train/score';
-
-type Translate = (key: string, options?: Record<string, unknown>) => string;
+import type { Translate } from '@/lib/translate';
 
 const pct = (share: number, lang: string, digits = 1) =>
   (share * 100).toLocaleString(lang, { maximumFractionDigits: digits });

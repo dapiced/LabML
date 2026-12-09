@@ -34,8 +34,7 @@ import { noteText } from '@/features/ml/train/journal';
 import { bestResult, championGap } from '@/features/ml/train/ranking';
 import type { MetricMap, ModelKey } from '@/features/ml/train/types';
 import { ledgerLines } from '@/features/ml/train/ledger';
-
-type Translate = (key: string, options?: Record<string, unknown>) => string;
+import type { Translate } from '@/lib/translate';
 
 /** What the user types. Everything else on the card comes from the run. */
 export interface CardFields {
@@ -114,7 +113,7 @@ export function buildModelCard(
   const modelName = (key: ModelKey) => t(`ml.lab.models.${key}`);
   const line = (key: string, text: string): CardLine => ({ label: t(`ml.lab.card.${key}`), text });
   const say = (key: string, options?: Record<string, unknown>): CardLine => ({
-    text: t(`ml.lab.card.${key}`, options),
+    text: t(`ml.lab.card.${key}`, options ?? {}),
   });
 
   const { summary, artifacts = {} } = record;

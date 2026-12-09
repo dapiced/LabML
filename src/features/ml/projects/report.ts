@@ -8,8 +8,7 @@ import type { RunRecord } from '@/features/ml/projects/types';
 import type { ClusterTrait } from '@/features/ml/unsupervised/explore';
 import { championGap, sortResults } from '@/features/ml/train/ranking';
 import { ledgerLines } from '@/features/ml/train/ledger';
-
-type Translate = (key: string, options?: Record<string, unknown>) => string;
+import type { Translate } from '@/lib/translate';
 
 /**
  * The rule-generated plain-language summary — shared by the in-app card and

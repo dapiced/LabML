@@ -6,6 +6,7 @@ import type {
   StagedValidation,
 } from '@/features/ml/train/glass-box';
 import type { ModelKey } from '@/features/ml/train/types';
+import type { Translate } from '@/lib/translate';
 
 /** The families a replay has steps to tell for. */
 const REPLAYABLE: ModelKey[] = ['tree', 'forest', 'knn', 'gbdt'];
@@ -43,8 +44,6 @@ function Sparkline({ values, mark, label }: { values: number[]; mark?: number; l
     </svg>
   );
 }
-
-type Translate = (key: string, options?: Record<string, unknown>) => string;
 
 function stepText(step: SplitStep, t: Translate, num: (value: number) => string): string {
   const answer = t(step.passed ? 'ml.lab.glass.yes' : 'ml.lab.glass.no');

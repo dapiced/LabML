@@ -41,6 +41,7 @@
  *
  * Pure functions, and the only place a date pattern lives.
  */
+import type { Translate } from '@/lib/translate';
 
 /** `dmy`: 31/12/2025. `mdy`: 12/31/2025. */
 export type DayMonthOrder = 'dmy' | 'mdy';
@@ -291,10 +292,7 @@ export function isNoteworthy(reading: DateReading | undefined): reading is DateR
  * A reading as sentences, for the leaderboard, the forecast, the recipe and
  * the report. A plain ISO column has nothing to say and gives no line.
  */
-export function dateReadingLines(
-  reading: DateReading | undefined,
-  t: (key: string, options?: Record<string, unknown>) => string,
-): string[] {
+export function dateReadingLines(reading: DateReading | undefined, t: Translate): string[] {
   if (!isNoteworthy(reading)) return [];
   const lines: string[] = [];
   if (reading.order !== null) {

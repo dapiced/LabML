@@ -12,6 +12,7 @@
  * sent anywhere. A run with nothing to say carries no journal at all.
  */
 import type { ModelKey } from '@/features/ml/train/types';
+import type { Translate } from '@/lib/translate';
 
 /** A closed list: every note is a decision the code took, not free text. */
 export type RunNoteCode =
@@ -82,8 +83,6 @@ export function notesField(journal: Journal): { notes?: RunNote[] } {
   const notes = journal.notes();
   return notes.length > 0 ? { notes } : {};
 }
-
-type Translate = (key: string, options?: Record<string, unknown>) => string;
 
 /**
  * One note as a sentence, for the interface and the HTML report alike. The

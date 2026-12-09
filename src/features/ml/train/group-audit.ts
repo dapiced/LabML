@@ -41,6 +41,7 @@ import type { Cell } from '@/features/ml/data/types';
 import { wilsonInterval } from '@/features/ml/train/conformal';
 import { mulberry32 } from '@/features/ml/train/random';
 import type { ModelKey } from '@/features/ml/train/types';
+import type { Translate } from '@/lib/translate';
 
 /** A group under this many test rows is listed, not compared. */
 export const MIN_GROUP_ROWS = 20;
@@ -323,8 +324,6 @@ export function auditGroups(input: GroupAuditInput): GroupAuditOutcome | null {
     missingRows,
   };
 }
-
-type Translate = (key: string, options?: Record<string, unknown>) => string;
 
 /** A share is read in percent; a regression error in the target's own unit. */
 export function formatRate(rate: GroupRateKey, value: number, lang: string): string {

@@ -20,6 +20,7 @@
  * what the model reads in the column is its fill value.
  */
 import type { FilledColumn } from '@/features/ml/train/pipeline';
+import type { Translate } from '@/lib/translate';
 
 /** Past this share of filled cells, a column is mostly its fill value. */
 export const MOSTLY_FILLED = 0.5;
@@ -54,8 +55,6 @@ export function readFilled(value: unknown): FilledColumn[] {
 export function filledShare(item: FilledColumn): number {
   return (item.empty + item.unreadable) / item.rows;
 }
-
-type Translate = (key: string, options?: Record<string, unknown>) => string;
 
 /** One sentence per filled column, the mostly filled ones first. */
 export function filledLines(
