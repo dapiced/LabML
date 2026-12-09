@@ -23,6 +23,20 @@ describe('V40 — a row can be impossible even when every cell is fine', () => {
     expect(found.examples).toEqual(['2025-03-10 → 2025-02-28']);
   });
 
+  it('V77: reads each column in its own order before comparing them', () => {
+    const header = ['date_debut', 'date_fin'];
+    const columns: Cell[][] = [
+      // Month first, proven by the 13th of January.
+      ['01/02/2025', '01/13/2025', '02/03/2025', '03/04/2025', '04/05/2025', '05/06/2025'],
+      // Day first, proven by the 20th of January.
+      ['05/01/2025', '20/01/2025', '01/02/2025', '10/03/2025', '09/04/2025', '10/05/2025'],
+    ];
+    const [found] = checkConsistency(header, columns);
+    expect(found.rule).toBe('dateOrder');
+    // Only the third row ends before it starts: the 3rd of February, then the 1st.
+    expect(found.rows).toEqual([2]);
+  });
+
   it('flags a total that is not quantity × unit price', () => {
     const header = ['quantite', 'prix_unitaire', 'total'];
     const columns: Cell[][] = [

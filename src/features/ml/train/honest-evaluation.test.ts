@@ -123,6 +123,58 @@ describe('prepareData — announced chronological split (V35)', () => {
   });
 });
 
+describe('prepareData: one date order for the split column (V77)', () => {
+  /** n daily rows from the 1st of January 2024, written by `write`. */
+  function written(n: number, write: (day: Date) => string): Record<string, Cell[]> {
+    const base = classification(n);
+    const when: Cell[] = [];
+    for (let i = 0; i < n; i++) when.push(write(new Date(Date.UTC(2024, 0, 1) + i * 86_400_000)));
+    return { ...base, when };
+  }
+  const monthFirst = (d: Date) =>
+    `${String(d.getUTCMonth() + 1).padStart(2, '0')}/${String(d.getUTCDate()).padStart(2, '0')}/${d.getUTCFullYear()}`;
+  const split = { mode: 'chronological', column: 'when' } as const;
+
+  it('puts the newest rows of a month-first file in the test set, and says how it read them', () => {
+    const data = written(200, monthFirst);
+    const { columns, profiles } = setup(data);
+    const prepared = prepareData(columns, profiles, config({ split }));
+    // Row order is time order. Read cell by cell, the days 1 to 12 of each
+    // month went backwards and this was false.
+    expect(Math.max(...prepared.train)).toBeLessThan(Math.min(...prepared.validation));
+    expect(Math.max(...prepared.validation)).toBeLessThan(Math.min(...prepared.test));
+    expect(Math.max(...prepared.test)).toBe(199);
+    const proving = data.when.filter((cell) => Number((cell as string).slice(3, 5)) > 12).length;
+    expect(prepared.splitInfo).toEqual({
+      mode: 'chronological',
+      column: 'when',
+      dates: { order: 'mdy', proving, contrary: 0, impossible: 0, twoDigitYears: 0 },
+    });
+  });
+
+  it('splits a column of instants with a zone, which used to be offered then refused', () => {
+    const { columns, profiles } = setup(written(200, (d) => d.toISOString()));
+    expect(profiles.find((p) => p.name === 'when')?.type).toBe('date');
+    const prepared = prepareData(columns, profiles, config({ split }));
+    expect(Math.max(...prepared.validation)).toBeLessThan(Math.min(...prepared.test));
+    // Nothing to announce: no cell needed an order.
+    expect(prepared.splitInfo).toEqual({ mode: 'chronological', column: 'when' });
+  });
+
+  it('sets aside the cells written the other way round, counted twice over', () => {
+    const data = written(200, monthFirst);
+    data.when[50] = '25/02/2024';
+    data.when[60] = '02/30/2024';
+    const { columns, profiles } = setup(data);
+    const prepared = prepareData(columns, profiles, config({ split }));
+    expect(prepared.splitInfo?.dropped).toBe(2);
+    expect(prepared.splitInfo?.dates).toMatchObject({ order: 'mdy', contrary: 1, impossible: 1 });
+    const all = [...prepared.train, ...prepared.validation, ...prepared.test];
+    expect(all).not.toContain(50);
+    expect(all).not.toContain(60);
+  });
+});
+
 describe('prepareData — announced group split (V35)', () => {
   it('never puts two rows of the same group on different sides', () => {
     const base = classification(200);

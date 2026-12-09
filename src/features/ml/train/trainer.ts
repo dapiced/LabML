@@ -21,7 +21,7 @@ import {
   IMBALANCE_THRESHOLD,
 } from '@/features/ml/train/class-weight';
 import { buildEnsemble, planEnsemble } from '@/features/ml/train/ensemble';
-import { parseDate } from '@/features/ml/timeseries/series';
+import { isNoteworthy, readDateColumn, type DateReading } from '@/features/ml/data/dates';
 import { createJournal, notesField, type Journal } from '@/features/ml/train/journal';
 import type { Cell, ColumnProfile } from '@/features/ml/data/types';
 import type {
@@ -131,7 +131,13 @@ export interface PreparedData {
   /** Usable rows before the announced global sample, when it engaged (V25). */
   sampledFrom?: number;
   /** V35: the announced non-random split that was applied, if any. */
-  splitInfo?: { mode: 'chronological' | 'group'; column: string; dropped?: number };
+  splitInfo?: {
+    mode: 'chronological' | 'group';
+    column: string;
+    dropped?: number;
+    /** V77: how the dates of a chronological split were read, when there is something to say. */
+    dates?: DateReading;
+  };
   encode(i: number): number;
 }
 
@@ -298,9 +304,11 @@ function splitNonRandom(
   if (split.mode === 'chronological') {
     const dated: { row: number; at: number }[] = [];
     let dropped = 0;
+    // V77: one order for the whole column. Read cell by cell, a month-first
+    // file put 23 of the 48 test rows of the energy demo out of the newest.
+    const column = readDateColumn(values, isMissing);
     for (const row of rows) {
-      const raw = values[row];
-      const at = isMissing(raw) ? null : parseDate((raw as string).trim());
+      const at = column.values[row]?.at ?? null;
       if (at === null) dropped += 1;
       else dated.push({ row, at });
     }
@@ -318,7 +326,12 @@ function splitNonRandom(
       train: [...train].sort((a, b) => a - b),
       validation: [...validation].sort((a, b) => a - b),
       test: [...test].sort((a, b) => a - b),
-      info: { mode: 'chronological', column: split.column, ...(dropped > 0 && { dropped }) },
+      info: {
+        mode: 'chronological',
+        column: split.column,
+        ...(dropped > 0 && { dropped }),
+        ...(isNoteworthy(column.reading) && { dates: column.reading }),
+      },
     };
   }
 

@@ -42,6 +42,22 @@ describe('V40 — a value can be present, well-typed and still impossible', () =
     expect(found.rows).toEqual([2]);
   });
 
+  it('V77: judges the future under the order the column proves', () => {
+    // NOW is the 23rd of August 2026. Month first: the 5th of September is ahead,
+    // where a day-first reading saw the 9th of May, already past.
+    const values: Cell[] = [
+      '01/13/2026',
+      '02/20/2026',
+      '09/05/2026',
+      '03/04/2026',
+      '04/25/2026',
+      '05/06/2026',
+    ];
+    const [found] = checkColumn('date_vente', values, NOW);
+    expect(found.rule).toBe('futureDate');
+    expect(found.rows).toEqual([2]);
+  });
+
   it('flags a percentage above 100 and a negative amount', () => {
     const pct = checkColumn('taux_reussite', ['12', '54', '130', '77', '90', '31'], NOW);
     expect(pct[0].rule).toBe('percentRange');

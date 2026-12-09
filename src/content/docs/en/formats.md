@@ -30,9 +30,50 @@ column holding « screw, flat head » comes out untouched.
 
 ### Dates
 
-ISO and day-first formats are read. `31/12/2025` and `31-12-2025` both work.
-When a file is ambiguous, the ambiguity is announced rather than settled in
-silence.
+One pattern decides both that a column is a date column and how each of its
+cells is read. A column offered for a chronological split or a forecast is
+therefore a column the lab can read.
+
+| Written as                                                     | Read as                                         |
+| -------------------------------------------------------------- | ----------------------------------------------- |
+| `2025-03-01`, `2025/03/01`                                     | the 1st of March 2025                           |
+| `2025-03`                                                      | the first day of that month                     |
+| `2025-03-01 10:30`, `2025-03-01T10:30:15.5`                    | the same day, with its time                     |
+| `2025-03-01T10:30:00Z`, `+02:00`, `+0200`                      | an instant, with its offset from UTC            |
+| `31/12/2025`, `31-12-2025`, `31.12.25`, with or without a time | day and month in the order of the column, below |
+
+**One order per column.** `03/04/2025` does not say whether it is the 3rd of
+April or the 4th of March. The column does: a number above 12 cannot be a
+month, so `13/04/2025` proves day first and `04/13/2025` proves month first.
+The whole column is read in the order its own cells prove:
+
+- only day-first proofs, or only month-first proofs: that order, for every
+  cell;
+- no cell proves anything, as in twelve months each dated on the 1st: day
+  first, announced as **unproven**;
+- both: the order with the most proofs holds. The cells that prove the other
+  one are not read as dates, and they are counted.
+
+The order, the number of cells that prove it and every cell set aside are
+shown wherever the column is used: under the leaderboard of a chronological
+split, in the model card, under a forecast, and beside the derived columns of
+a recipe. A year-first column needs no order and adds no line.
+
+**No date is invented.** `31/02/2025` and `2025-02-30` name a day that does not
+exist. The cell is unreadable and counted; it is never moved to March.
+
+**Two-digit years follow one rule.** 00 to 68 is 2000 to 2068, 69 to 99 is 1969
+to 1999, whatever today's date: the same file reads the same way next year.
+These cells are counted too.
+
+**An offset gives two readings.** `2025-03-01T23:30:00-05:00` is an instant,
+the 2nd of March at 04:30 UTC, and a day as its author wrote it, Saturday the
+1st. The instant orders the rows of a split or a series. The written day gives
+the year, the month and the weekday of a derived column. Nothing is converted
+to the time zone of the browser: the result would depend on the machine.
+
+Not read: month names (`12 March 2025`), named time zones (`Europe/Paris`) and
+Unix timestamps. Such a column stays text, or a number.
 
 ## What can come out
 

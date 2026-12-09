@@ -18,7 +18,7 @@
  * rather than on column names alone, and they report without ever repairing.
  */
 import { isMissing, parseNumber } from '@/features/ml/data/infer';
-import { parseDate } from '@/features/ml/timeseries/series';
+import { readDateColumn } from '@/features/ml/data/dates';
 import { MAX_EXAMPLE_ROWS, APPLICABILITY } from '@/features/data/quality/validity';
 import type { Cell } from '@/features/ml/data/types';
 
@@ -63,18 +63,14 @@ function findColumn(header: readonly string[], hints: readonly string[]): number
 
 /** Parses a whole column as dates, or returns null when it is not one. */
 function asDates(values: Cell[]): (number | null)[] | null {
-  const parsed: (number | null)[] = [];
+  // V77: each column under its own order, the one its cells prove.
+  const parsed = readDateColumn(values, isMissing).values.map((value) => value?.at ?? null);
   let usable = 0;
   let ok = 0;
-  for (const value of values) {
-    if (isMissing(value)) {
-      parsed.push(null);
-      continue;
-    }
+  for (let row = 0; row < values.length; row++) {
+    if (isMissing(values[row])) continue;
     usable += 1;
-    const at = parseDate((value as string).trim());
-    parsed.push(at);
-    if (at !== null) ok += 1;
+    if (parsed[row] !== null) ok += 1;
   }
   if (usable === 0 || ok / usable < APPLICABILITY) return null;
   return parsed;
@@ -132,11 +128,13 @@ export function applyConsistency(
   let tested = 0;
   if (rule === 'dateOrder') {
     const [start, end] = cells;
+    // A start written day first and an end written month first are each read
+    // their own way: the order belongs to the column, not to the pair.
+    const starts = readDateColumn(start, isMissing).values;
+    const ends = readDateColumn(end, isMissing).values;
     for (let row = 0; row < rows; row++) {
-      const fromText = cell(start, row);
-      const toText = cell(end, row);
-      const from = fromText === null ? null : parseDate(fromText);
-      const to = toText === null ? null : parseDate(toText);
+      const from = starts[row]?.at ?? null;
+      const to = ends[row]?.at ?? null;
       if (from === null || to === null) continue;
       tested += 1;
       if (to < from) failures.push({ row, example: `${String(start[row])} → ${String(end[row])}` });

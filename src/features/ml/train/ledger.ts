@@ -43,6 +43,7 @@
  */
 import type { SplitChoice } from '@/features/ml/train/types';
 import { fingerprint } from '@/lib/fingerprint';
+import type { Translate } from '@/lib/translate';
 
 /**
  * From this many distinct runs, the best test score seen carries a visible
@@ -181,7 +182,7 @@ export function freshSeed(entries: readonly LedgerEntry[], current: number): num
  */
 export function ledgerLines(
   ledger: { reads: number; splits: number } | undefined,
-  t: (key: string, options?: Record<string, unknown>) => string,
+  t: Translate,
 ): string[] {
   if (!ledger) return [];
   const lines = [t('ml.lab.ledger.runLine', { count: ledger.reads, splits: ledger.splits })];

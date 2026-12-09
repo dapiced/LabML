@@ -1,3 +1,4 @@
+import { isDateLike } from '@/features/ml/data/dates';
 import type { Cell, ColumnType } from '@/features/ml/data/types';
 
 /** Tokens treated as missing values, compared lowercased and trimmed. */
@@ -16,8 +17,6 @@ const BOOLEAN_TOKENS = new Set([
   'non',
 ]);
 
-const ISO_DATE = /^\d{4}-\d{2}-\d{2}([ T]\d{2}:\d{2}(:\d{2})?(\.\d+)?(Z|[+-]\d{2}:?\d{2})?)?$/;
-const SLASH_DATE = /^\d{1,2}[/.-]\d{1,2}[/.-]\d{2,4}$/;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const ID_LIKE_NAME = /(^|[_\s-])id$|^id([_\s-]|$)|identifier|^uuid$|^guid$/i;
 
@@ -68,10 +67,8 @@ export function inferColumnType(name: string, values: Cell[]): ColumnType {
     return 'numeric';
   }
 
-  const dateCount = sample.reduce(
-    (acc, v) => acc + (ISO_DATE.test(v) || SLASH_DATE.test(v) ? 1 : 0),
-    0,
-  );
+  // V77: the pattern that types a date column is the one that reads it.
+  const dateCount = sample.reduce((acc, v) => acc + (isDateLike(v) ? 1 : 0), 0);
   if (dateCount / sample.length >= MATCH_RATIO) return 'date';
 
   const distinct = new Set(lowered);

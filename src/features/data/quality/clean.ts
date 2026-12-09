@@ -1,6 +1,6 @@
 import { ANOMALY_THRESHOLD, isolationScores } from '@/features/data/quality/isolation';
 import { inferColumnType, isMissing, parseNumber } from '@/features/ml/data/infer';
-import { parseDate } from '@/features/ml/timeseries/series';
+import { isNoteworthy, readDateColumn } from '@/features/ml/data/dates';
 import { duplicateRowIndices, messyGroups, outlierFences } from '@/features/data/quality/checks';
 import type { Cell } from '@/features/ml/data/types';
 import {
@@ -159,6 +159,7 @@ export function applyRecipe(
     droppedMissingRows: 0,
     clippedCells: 0,
     derivedColumns: [],
+    dateReadings: [],
     droppedAnomalyRows: 0,
     rowCount: 0,
     columnCount: 0,
@@ -208,15 +209,21 @@ export function applyRecipe(
       const year: Cell[] = [];
       const month: Cell[] = [];
       const weekday: Cell[] = [];
-      for (const cell of columns[i]) {
-        const timestamp = isMissing(cell) ? null : parseDate(cell as string);
-        if (timestamp === null) {
+      // V77: one order for the column, and the day AS WRITTEN. With an
+      // offset, `2025-03-01T23:30-05:00` is a Saturday for whoever wrote it,
+      // though the instant falls on Sunday in UTC.
+      const read = readDateColumn(columns[i], isMissing);
+      if (isNoteworthy(read.reading)) {
+        stats.dateReadings.push({ column: outHeader[i], reading: read.reading });
+      }
+      for (const value of read.values) {
+        if (value === null) {
           year.push(null);
           month.push(null);
           weekday.push(null);
           continue;
         }
-        const date = new Date(timestamp);
+        const date = new Date(value.written);
         year.push(String(date.getUTCFullYear()));
         month.push(String(date.getUTCMonth() + 1).padStart(2, '0'));
         weekday.push(WEEKDAYS[date.getUTCDay()]);

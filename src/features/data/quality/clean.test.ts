@@ -154,6 +154,41 @@ describe('applyRecipe — V10', () => {
     expect(result.columns[2][3]).toBeNull();
   });
 
+  it('V77: derives from a month-first column in one order, and keeps the reading', () => {
+    const result = applyRecipe(['when'], [['01/02/2025', '01/13/2025', '02/03/2025', '03/04/25']], {
+      ...KEEP_ALL,
+      deriveDates: true,
+      types: { when: 'date' },
+    });
+    // The 2nd and the 13th of January, the 3rd of February, the 4th of March.
+    expect(result.columns[2]).toEqual(['01', '01', '02', '03']);
+    expect(result.columns[1]).toEqual(['2025', '2025', '2025', '2025']);
+    expect(result.stats.dateReadings).toEqual([
+      {
+        column: 'when',
+        reading: { order: 'mdy', proving: 1, contrary: 0, impossible: 0, twoDigitYears: 1 },
+      },
+    ]);
+  });
+
+  it('V77: derives the day as written, whatever the offset', () => {
+    // Saturday the 1st of March for its author; Sunday the 2nd in UTC.
+    const result = applyRecipe(
+      ['when'],
+      [['2025-03-01T23:30:00-05:00', '2025-12-31T23:00:00-05:00']],
+      {
+        ...KEEP_ALL,
+        deriveDates: true,
+        types: { when: 'date' },
+      },
+    );
+    expect(result.columns[1]).toEqual(['2025', '2025']);
+    expect(result.columns[2]).toEqual(['03', '12']);
+    expect(result.columns[3]).toEqual(['sat', 'wed']);
+    // An ISO column has nothing to announce.
+    expect(result.stats.dateReadings).toEqual([]);
+  });
+
   it('honors forced column types during imputation', () => {
     const header = ['code'];
     // Looks numeric, but forced categorical: the mode (not the median) fills in.

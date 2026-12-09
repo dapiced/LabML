@@ -38,6 +38,13 @@ sur le nom d'une colonne** — une colonne nommée `age` contenant 20 000 est un
 durée en jours, donc la règle vérifie d'abord que l'essentiel de la colonne est
 plausible — et elles **signalent sans jamais réparer**.
 
+Une date est jugée dans l'ordre que sa colonne prouve, jour d'abord ou mois
+d'abord, comme décrit sur la page [formats](/docs/formats). Il en va de même
+pour une date de fin comparée à son début, chaque colonne lue dans son propre
+ordre, et pour l'année, le mois et le jour de semaine qu'une recette dérive :
+ils suivent le jour tel qu'il est écrit, quel que soit le décalage, et la
+recette dit comment chaque colonne de dates a été lue.
+
 ## Cohérence entre colonnes
 
 Chaque cellule correcte, la **ligne** impossible : une date de fin avant son

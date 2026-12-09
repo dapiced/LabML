@@ -445,7 +445,9 @@
           "coverage": "Lu sur le passé : {{inside}} prévisions sur {{points}} ({{percent}} %) sont tombées dans une bande dimensionnée sans elles, pour {{level}} % visés. Une lecture, pas une promesse : ces prévisions se chevauchent, et sur les séries mesurées ce chiffre bougeait de 8 à 20 points d'une série à l'autre.",
           "noCoverage": "La série est trop courte pour lire la bande sur des prévisions passées qui ne l'ont pas dimensionnée.",
           "legacy": "Cette prévision a été calculée avant que la bande soit dimensionnée pas par pas : sa bande a la même largeur à chaque pas, tirée des erreurs à un pas, et elle est trop étroite au loin. Relancez la prévision."
-        }
+        },
+        "dropped_one": "{{count}} ligne écartée : date ou valeur illisible.",
+        "dropped_other": "{{count}} lignes écartées : date ou valeur illisible."
       },
       "explore": {
         "title": "Explorer sans cible",
@@ -1233,6 +1235,21 @@
           "backup-too-large": "Ce fichier dépasse toute sauvegarde que LabML écrit ({{limit}}). Il n'a pas été lu.",
           "unexpected": "L'opération a échoué et rien n'a été écrit : {{detail}}"
         }
+      },
+      "dates": {
+        "proven": {
+          "dmy_one": "Dates lues jour d'abord (31/12) : {{count}} cellule le prouve.",
+          "dmy_other": "Dates lues jour d'abord (31/12) : {{count}} cellules le prouvent.",
+          "mdy_one": "Dates lues mois d'abord (12/31) : {{count}} cellule le prouve.",
+          "mdy_other": "Dates lues mois d'abord (12/31) : {{count}} cellules le prouvent."
+        },
+        "unproven": "Dates lues jour d'abord (31/12), sans preuve : aucune cellule n'a de nombre supérieur à 12 pour distinguer le jour du mois.",
+        "contrary_one": "{{count}} cellule écrite dans l'autre sens n'est pas lue comme une date.",
+        "contrary_other": "{{count}} cellules écrites dans l'autre sens ne sont pas lues comme des dates.",
+        "impossible_one": "{{count}} cellule désigne un jour qui n'existe pas et n'est pas lue.",
+        "impossible_other": "{{count}} cellules désignent un jour qui n'existe pas et ne sont pas lues.",
+        "twoDigitYears_one": "{{count}} année sur deux chiffres, lue selon une seule règle : 00 à 68 vaut 2000 à 2068, 69 à 99 vaut 1969 à 1999.",
+        "twoDigitYears_other": "{{count}} années sur deux chiffres, lues selon une seule règle : 00 à 68 vaut 2000 à 2068, 69 à 99 vaut 1969 à 1999."
       }
     }
   },
@@ -1383,7 +1400,8 @@
         "columnsAdded_other": "{{count, number}} colonnes ajoutées : {{columns}}",
         "columnsAddedNone": "aucune colonne date à décomposer",
         "columnsList_one": "{{count, number}} colonne supprimée : {{columns}}",
-        "columnsList_other": "{{count, number}} colonnes supprimées : {{columns}}"
+        "columnsList_other": "{{count, number}} colonnes supprimées : {{columns}}",
+        "dateReading": "{{column}} : {{reading}}"
       },
       "result": "Après nettoyage : {{rows}} lignes · {{columns}} colonnes.",
       "columnsTitle": "Étapes par colonne",

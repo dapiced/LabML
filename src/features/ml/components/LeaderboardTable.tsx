@@ -1,5 +1,6 @@
 import { AlertTriangle, Eye } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { dateReadingLines } from '@/features/ml/data/dates';
 import { Badge } from '@/components/ui/badge';
 import {
   championGap,
@@ -356,6 +357,13 @@ export function LeaderboardTable({
                 )}
                 {summary.split.dropped !== undefined &&
                   ` ${t('ml.lab.leaderboard.splitDropped', { count: summary.split.dropped })}`}
+                {/* V77: the order the dates were read in decides which rows are the newest. */}
+                {dateReadingLines(summary.split.dates, t).map((line) => (
+                  <span key={line} data-testid="split-dates">
+                    {' '}
+                    {line}
+                  </span>
+                ))}
               </>
             )}
             {summary.sampledFrom !== undefined && (

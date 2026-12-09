@@ -38,6 +38,12 @@ column called `age` holding 20,000 is a duration in days, so the rule first
 checks that most of the column is plausible — and they **report without ever
 repairing**.
 
+A date is judged under the order its column proves, day first or month first,
+as described on the [formats](/docs/formats) page. The same holds for an end
+date compared with its start, each column read in its own order, and for the
+year, month and weekday a recipe derives: those follow the day as written,
+whatever the offset, and the recipe says how each date column was read.
+
 ## Cross-column consistency
 
 Every cell fine, the **row** impossible: an end date before its start, a total

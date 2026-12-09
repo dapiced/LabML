@@ -1,3 +1,4 @@
+import { isNoteworthy, type DateReading } from '@/features/ml/data/dates';
 import {
   backtest,
   BAND_LEVEL,
@@ -51,6 +52,8 @@ export interface ForecastPayload {
   points: { t: number; y: number }[];
   totalPoints: number;
   dropped: number;
+  /** V77: how the date column was read. Absent on a forecast saved before, or with nothing to say. */
+  dates?: DateReading;
   holdout: number;
   /** Best backtest per method family, best first. */
   methods: MethodScore[];
@@ -132,6 +135,7 @@ export function runForecast(
     points: series.t.slice(tail).map((t, i) => ({ t, y: series.y[tail + i] })),
     totalPoints: n,
     dropped: series.dropped,
+    ...(isNoteworthy(series.dates) && { dates: series.dates }),
     holdout,
     methods,
     winner: { key: winner.key, params: winner.params, mae: winner.mae, rmse: winner.rmse },

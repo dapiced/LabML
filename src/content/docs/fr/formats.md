@@ -30,9 +30,55 @@ autrement. Une colonne de texte contenant « vis, tête plate » ressort intacte
 
 ### Dates
 
-Les formats ISO et jour-d'abord sont lus. `31/12/2025` et `31-12-2025`
-fonctionnent tous les deux. Quand un fichier est ambigu, l'ambiguïté est
-annoncée plutôt que tranchée en silence.
+Un seul motif décide à la fois qu'une colonne est une colonne de dates et
+comment chacune de ses cellules est lue. Une colonne proposée pour une découpe
+chronologique ou une prévision est donc une colonne que le labo sait lire.
+
+| Écrit                                                      | Lu                                                  |
+| ---------------------------------------------------------- | --------------------------------------------------- |
+| `2025-03-01`, `2025/03/01`                                 | le 1er mars 2025                                    |
+| `2025-03`                                                  | le premier jour de ce mois                          |
+| `2025-03-01 10:30`, `2025-03-01T10:30:15.5`                | le même jour, avec son heure                        |
+| `2025-03-01T10:30:00Z`, `+02:00`, `+0200`                  | un instant, avec son décalage par rapport à UTC     |
+| `31/12/2025`, `31-12-2025`, `31.12.25`, avec ou sans heure | jour et mois dans l'ordre de la colonne, ci-dessous |
+
+**Un ordre par colonne.** `03/04/2025` ne dit pas s'il s'agit du 3 avril ou du
+4 mars. La colonne, elle, le dit : un nombre supérieur à 12 ne peut pas être un
+mois, donc `13/04/2025` prouve jour d'abord et `04/13/2025` prouve mois
+d'abord. Toute la colonne est lue dans l'ordre que ses propres cellules
+prouvent :
+
+- seulement des preuves jour d'abord, ou seulement mois d'abord : cet ordre,
+  pour toutes les cellules ;
+- aucune cellule ne prouve rien, comme douze mois datés chacun du 1er : jour
+  d'abord, annoncé comme **non prouvé** ;
+- les deux : l'ordre qui a le plus de preuves vaut. Les cellules qui prouvent
+  l'autre ne sont pas lues comme des dates, et elles sont comptées.
+
+L'ordre, le nombre de cellules qui le prouvent et chaque cellule écartée sont
+affichés partout où la colonne sert : sous le classement d'une découpe
+chronologique, dans la fiche du modèle, sous une prévision, et à côté des
+colonnes dérivées d'une recette. Une colonne qui commence par l'année n'a pas
+besoin d'ordre et n'ajoute aucune ligne.
+
+**Aucune date n'est inventée.** `31/02/2025` et `2025-02-30` désignent un jour
+qui n'existe pas. La cellule est illisible et comptée ; elle n'est jamais
+reportée en mars.
+
+**Les années sur deux chiffres suivent une seule règle.** 00 à 68 vaut 2000 à
+2068, 69 à 99 vaut 1969 à 1999, quelle que soit la date du jour : le même
+fichier se lit de la même façon l'an prochain. Ces cellules sont comptées
+aussi.
+
+**Un décalage donne deux lectures.** `2025-03-01T23:30:00-05:00` est un
+instant, le 2 mars à 04:30 UTC, et un jour tel que son auteur l'a écrit, le
+samedi 1er. L'instant ordonne les lignes d'une découpe ou d'une série. Le jour
+écrit donne l'année, le mois et le jour de semaine d'une colonne dérivée. Rien
+n'est converti vers le fuseau du navigateur : le résultat dépendrait du poste.
+
+Non lus : les noms de mois (`12 mars 2025`), les fuseaux nommés
+(`Europe/Paris`) et les horodatages Unix. Une telle colonne reste du texte, ou
+un nombre.
 
 ## Ce qui peut sortir
 

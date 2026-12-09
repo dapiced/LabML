@@ -3,6 +3,7 @@
  * parse, sort, aggregate duplicate timestamps by mean, infer the sampling
  * frequency from the median gap and suggest a seasonal period.
  */
+import { readDateColumn, type DateReading } from '@/features/ml/data/dates';
 import { isMissing, parseNumber } from '@/features/ml/data/infer';
 import type { Cell } from '@/features/ml/data/types';
 
@@ -17,37 +18,12 @@ export interface TimeSeries {
   seasonalPeriod?: number;
   /** Rows that could not be parsed (bad date or value). */
   dropped: number;
+  /** V77: how the date column was read: its order, and what was not read. */
+  dates: DateReading;
 }
 
-const ISO = /^\d{4}-\d{2}(-\d{2})?([ T]\d{2}:\d{2}(:\d{2})?)?$/;
-// V38: the dash form too. `31-12-2025` is what a French export writes just as
-// readily as `31/12/2025`, and it used to return null — the column then fell
-// through to text and every date feature was lost. The ISO pattern above is
-// tried first, so `2025-12-31` is never mistaken for a day-first date.
-const SLASH = /^(\d{1,2})[/.-](\d{1,2})[/.-](\d{2,4})$/;
-
-/** Parses a date cell to a UTC timestamp, or null. */
-export function parseDate(raw: string): number | null {
-  const cleaned = raw.trim();
-  if (ISO.test(cleaned)) {
-    const iso = cleaned.length === 7 ? `${cleaned}-01` : cleaned.replace(' ', 'T');
-    const value = Date.parse(iso.includes('T') ? `${iso}Z` : `${iso}T00:00:00Z`);
-    return Number.isNaN(value) ? null : value;
-  }
-  const slash = SLASH.exec(cleaned);
-  if (slash) {
-    // Day-first (French habit); falls back to month-first when day > 12.
-    const [, a, b, year] = slash;
-    let day = Number(a);
-    let month = Number(b);
-    if (month > 12 && day <= 12) [day, month] = [month, day];
-    if (month > 12 || day > 31) return null;
-    const fullYear = year.length === 2 ? Number(year) + 2000 : Number(year);
-    const value = Date.UTC(fullYear, month - 1, day);
-    return Number.isNaN(value) ? null : value;
-  }
-  return null;
-}
+// V77: the reader lives in `data/dates.ts`, with the pattern that types a column.
+export { parseDate } from '@/features/ml/data/dates';
 
 const DAY = 24 * 3600 * 1000;
 
@@ -67,6 +43,8 @@ export function buildSeries(dates: Cell[], values: Cell[]): TimeSeries {
   const byTime = new Map<number, { sum: number; count: number }>();
   let dropped = 0;
   const total = Math.min(dates.length, values.length);
+  // One order for the whole column, decided by the cells that prove one.
+  const column = readDateColumn(dates, isMissing);
   for (let i = 0; i < total; i++) {
     const dateCell = dates[i];
     const valueCell = values[i];
@@ -74,7 +52,7 @@ export function buildSeries(dates: Cell[], values: Cell[]): TimeSeries {
       dropped += 1;
       continue;
     }
-    const timestamp = parseDate(dateCell as string);
+    const timestamp = column.values[i]?.at ?? null;
     const value = parseNumber((valueCell as string).trim());
     if (timestamp === null || value === null) {
       dropped += 1;
@@ -101,7 +79,7 @@ export function buildSeries(dates: Cell[], values: Cell[]): TimeSeries {
   const usablePeriod =
     seasonalPeriod !== undefined && t.length >= 2 * seasonalPeriod + 4 ? seasonalPeriod : undefined;
 
-  return { t, y, freq, seasonalPeriod: usablePeriod, dropped };
+  return { t, y, freq, seasonalPeriod: usablePeriod, dropped, dates: column.reading };
 }
 
 /** Extends the time axis h steps beyond the end, using the median gap. */

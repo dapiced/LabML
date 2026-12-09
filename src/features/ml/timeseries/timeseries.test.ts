@@ -23,6 +23,62 @@ describe('parseDate / buildSeries', () => {
     expect(parseDate('not a date')).toBeNull();
   });
 
+  it('V77: reads a month-first column in one order, and reports it', () => {
+    const days = Array.from({ length: 40 }, (_, i) => new Date(Date.UTC(2026, 0, 1) + i * DAY));
+    const dates: Cell[] = days.map(
+      (d) => `${d.getUTCMonth() + 1}/${d.getUTCDate()}/${d.getUTCFullYear()}`,
+    );
+    const series = buildSeries(
+      dates,
+      days.map((_, i) => String(i)),
+    );
+    // Time order is row order: the values come out as they went in.
+    expect(series.t).toEqual(days.map((d) => d.getTime()));
+    expect(series.y).toEqual(days.map((_, i) => i));
+    expect(series.freq).toBe('daily');
+    expect(series.dropped).toBe(0);
+    expect(series.dates).toMatchObject({ order: 'mdy', contrary: 0 });
+    expect(series.dates.proving).toBeGreaterThan(0);
+  });
+
+  it('V77: builds a series from instants with a zone, where sixty rows gave zero points', () => {
+    const dates: Cell[] = Array.from({ length: 60 }, (_, i) =>
+      new Date(Date.UTC(2026, 0, 1) + i * DAY).toISOString(),
+    );
+    const series = buildSeries(
+      dates,
+      dates.map((_, i) => String(i)),
+    );
+    expect(series.t).toHaveLength(60);
+    expect(series.dropped).toBe(0);
+    expect(series.dates.order).toBeNull();
+    const payload = runForecast(
+      dates,
+      dates.map((_, i) => String(i % 7)),
+      'when',
+      'value',
+    );
+    expect(payload.totalPoints).toBe(60);
+    // A plain ISO column has nothing to announce.
+    expect(payload.dates).toBeUndefined();
+  });
+
+  it('V77: a forecast carries the reading of its dates when there is one', () => {
+    const dates: Cell[] = Array.from({ length: 40 }, (_, i) => {
+      const d = new Date(Date.UTC(2026, 0, 1) + i * DAY);
+      return `${d.getUTCMonth() + 1}/${d.getUTCDate()}/${d.getUTCFullYear()}`;
+    });
+    dates[5] = '25/01/2026';
+    const payload = runForecast(
+      dates,
+      dates.map((_, i) => String(i % 7)),
+      'when',
+      'value',
+    );
+    expect(payload.dropped).toBe(1);
+    expect(payload.dates).toMatchObject({ order: 'mdy', contrary: 1 });
+  });
+
   it('sorts, aggregates duplicates by mean, counts drops', () => {
     const dates: Cell[] = ['2026-01-02', '2026-01-01', '2026-01-02', 'oops', '2026-01-03'];
     const values: Cell[] = ['10', '1', '20', '5', null];

@@ -31,6 +31,7 @@ import {
 import { mulberry32, shuffleInPlace } from '@/features/ml/train/random';
 import type { TrainArtifacts } from '@/features/ml/train/trainer';
 import type { ModelKey } from '@/features/ml/train/types';
+import type { Translate } from '@/lib/translate';
 
 export interface ConformalAnalysis {
   model: ModelKey;
@@ -165,8 +166,6 @@ export function analyzeConformal(
       : { halfWidth: qHat }),
   };
 }
-
-type Translate = (key: string, options?: Record<string, unknown>) => string;
 
 /**
  * The analysis as sentences, shared by the panel, the stored run and the HTML
