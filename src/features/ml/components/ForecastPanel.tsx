@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { Eyebrow } from '@/components/ui/eyebrow';
+import { dateReadingLines } from '@/features/ml/data/dates';
 import { useLabStore } from '@/features/ml/lab-store';
 import { ForecastBandNote } from '@/features/ml/components/ForecastBandNote';
 import { forecastCsv, type ForecastPayload } from '@/features/ml/timeseries/run';
@@ -73,6 +74,7 @@ export function ForecastPanel() {
   const profiles = useLabStore((s) => s.profiles);
   const forecastStatus = useLabStore((s) => s.forecastStatus);
   const payload = useLabStore((s) => s.forecastPayload);
+  const dateLines = dateReadingLines(payload?.dates, t);
   const forecast = useLabStore((s) => s.forecast);
 
   const dateColumns = profiles.filter((p) => p.type === 'date').map((p) => p.name);
@@ -163,6 +165,18 @@ export function ForecastPanel() {
             {payload.seasonalPeriod !== undefined &&
               ` ${t('ml.lab.forecast.seasonNote', { m: payload.seasonalPeriod })}`}
           </p>
+          {/* V77: the rows set aside were counted since the first forecast and never
+              shown. They are said here, with the order the dates were read in. */}
+          {(payload.dropped > 0 || dateLines.length > 0) && (
+            <p className="text-xs text-muted" data-testid="forecast-dates">
+              {[
+                ...(payload.dropped > 0
+                  ? [t('ml.lab.forecast.dropped', { count: payload.dropped })]
+                  : []),
+                ...dateLines,
+              ].join(' ')}
+            </p>
+          )}
 
           <div className="grid gap-4 lg:grid-cols-[2fr_1fr]">
             <div className="flex flex-col gap-1.5">

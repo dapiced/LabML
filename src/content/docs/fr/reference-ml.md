@@ -499,6 +499,17 @@ notée **à un pas** sur le dernier cinquième de la série (8 à 60 points), ch
 prévision faite strictement à partir de ce qui la précède. La plus petite MAE
 gagne, est réajustée sur toute la série et prévoit 8 à 24 pas.
 
+**La colonne de dates est lue dans un seul ordre.** Une découpe chronologique
+et une prévision reposent toutes deux sur l'ordre des lignes dans le temps. Sur
+un fichier qui écrit le mois d'abord, lire chaque cellule isolément plaçait 23
+des 48 lignes de test de la démo énergie hors des plus récentes, et la RMSE de
+test de l'ensemble se lisait 17,82 là où la découpe honnête donne 19,25. La
+colonne est maintenant lue d'un seul tenant, dans l'ordre que ses propres
+cellules prouvent. Le classement, la fiche du modèle et la prévision disent
+quel ordre, combien de cellules le prouvent et combien ont été écartées ; la
+prévision montre aussi les lignes qu'elle laisse de côté pour une date ou une
+valeur illisible. La règle est sur la page [formats](/docs/formats).
+
 Cette MAE est lue sur les points qui ont choisi la méthode. Mesurée contre des
 points tenus à l'écart de tout, elle était environ 20 % sous ce qui a suivi sur
 des séries de 40 à 80 points, et égale à 240.

@@ -21,7 +21,7 @@
  *    is the one record of what was done.
  */
 import { isMissing, parseNumber } from '@/features/ml/data/infer';
-import { parseDate } from '@/features/ml/timeseries/series';
+import { readDateColumn } from '@/features/ml/data/dates';
 import type { Cell } from '@/features/ml/data/types';
 
 /** Rows listed per finding — enough to inspect, not enough to flood the UI. */
@@ -147,8 +147,10 @@ export function applyRule(
 ): { failures: { row: number; value: string }[]; tested: number } {
   const usable = usableValues(values);
   if (rule === 'futureDate') {
+    // V77: the column is read under one order, the one its own cells prove.
+    const column = readDateColumn(values, isMissing).values;
     const dates = usable
-      .map((entry) => ({ ...entry, at: parseDate(entry.value) }))
+      .map((entry) => ({ ...entry, at: column[entry.row]?.at ?? null }))
       .filter((entry): entry is typeof entry & { at: number } => entry.at !== null);
     return { failures: dates.filter((d) => d.at > now), tested: dates.length };
   }
@@ -194,7 +196,8 @@ export function applicableRules(column: string, values: Cell[]): ValidityRule[] 
     rules.push('negativeAmount');
   }
   if (nameMatches(column, DATE_NAMES)) {
-    const dates = usable.filter((entry) => parseDate(entry.value) !== null);
+    const read = readDateColumn(values, isMissing).values;
+    const dates = usable.filter((entry) => read[entry.row] !== null);
     if (dates.length / usable.length >= APPLICABILITY) rules.push('futureDate');
   }
   // Only a column that is mostly postcodes gets to have malformed ones.

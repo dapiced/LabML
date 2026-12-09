@@ -27,6 +27,11 @@ import { pathToFileURL } from 'node:url';
  * did. V73 to V75 each added sections to the reference, the formats and the
  * limits pages in both languages (1,181,542 before V75, 43,414 more with it).
  * Its budget is raised to keep the same margin as the other pages, about 5 %.
+ * Measured 09/12/2026 (V77): 686,899 / 683,915 / 717,432 / 1,300,193. The code
+ * of the wave adds 2,493 bytes to each page. The docs page was 8,857 bytes
+ * under its 1,290,000 and the date section of the formats page, with its
+ * mentions in the two references and the limits, in both languages, adds
+ * 16,557: articles again, no code on its initial path. Same rule, about 5 %.
  *
  * @type {Record<string, number>}
  */
@@ -34,7 +39,7 @@ export const BUDGETS = {
   'index.html': 700_000,
   'ml/index.html': 700_000,
   'data/index.html': 740_000,
-  'docs/index.html': 1_290_000,
+  'docs/index.html': 1_365_000,
 };
 
 /**

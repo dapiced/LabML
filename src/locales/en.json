@@ -445,7 +445,9 @@
           "coverage": "Read on the past: {{inside}} of {{points}} forecasts ({{percent}}%) fell inside a band sized without them, for {{level}}% aimed at. A reading, not a promise: these forecasts overlap, and on measured series the figure moved by 8 to 20 points from one series to the next.",
           "noCoverage": "The series is too short to read the band against past forecasts that did not size it.",
           "legacy": "This forecast was computed before the band was sized step by step: its band has the same width at every step, taken from one-step errors, and is too narrow far ahead. Run the forecast again."
-        }
+        },
+        "dropped_one": "{{count}} row set aside: no readable date or value.",
+        "dropped_other": "{{count}} rows set aside: no readable date or value."
       },
       "explore": {
         "title": "Explore without a target",
@@ -1233,6 +1235,21 @@
           "backup-too-large": "This file is larger than any backup LabML writes ({{limit}}). It was not read.",
           "unexpected": "The operation failed and nothing was written: {{detail}}"
         }
+      },
+      "dates": {
+        "proven": {
+          "dmy_one": "Dates read day first (31/12): {{count}} cell proves it.",
+          "dmy_other": "Dates read day first (31/12): {{count}} cells prove it.",
+          "mdy_one": "Dates read month first (12/31): {{count}} cell proves it.",
+          "mdy_other": "Dates read month first (12/31): {{count}} cells prove it."
+        },
+        "unproven": "Dates read day first (31/12), unproven: no cell has a number above 12 to tell the day from the month.",
+        "contrary_one": "{{count}} cell written the other way round is not read as a date.",
+        "contrary_other": "{{count}} cells written the other way round are not read as dates.",
+        "impossible_one": "{{count}} cell names a day that does not exist and is not read.",
+        "impossible_other": "{{count}} cells name a day that does not exist and are not read.",
+        "twoDigitYears_one": "{{count}} two-digit year, read by one rule: 00 to 68 is 2000 to 2068, 69 to 99 is 1969 to 1999.",
+        "twoDigitYears_other": "{{count}} two-digit years, read by one rule: 00 to 68 is 2000 to 2068, 69 to 99 is 1969 to 1999."
       }
     }
   },
@@ -1383,7 +1400,8 @@
         "columnsAdded_other": "{{count, number}} columns added: {{columns}}",
         "columnsAddedNone": "no date column to expand",
         "columnsList_one": "{{count, number}} column removed: {{columns}}",
-        "columnsList_other": "{{count, number}} columns removed: {{columns}}"
+        "columnsList_other": "{{count, number}} columns removed: {{columns}}",
+        "dateReading": "{{column}}: {{reading}}"
       },
       "result": "After cleaning: {{rows}} rows · {{columns}} columns.",
       "columnsTitle": "Per-column steps",

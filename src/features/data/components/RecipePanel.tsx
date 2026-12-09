@@ -1,3 +1,4 @@
+import { dateReadingLines } from '@/features/ml/data/dates';
 import { FileUp, Loader2 } from 'lucide-react';
 import { useId, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -64,10 +65,19 @@ export function RecipePanel() {
         return t('data.recipe.effects.cells', { count: stats.clippedCells });
       case 'deriveDates':
         return stats.derivedColumns.length > 0
-          ? t('data.recipe.effects.columnsAdded', {
-              count: stats.derivedColumns.length,
-              columns: stats.derivedColumns.join(', '),
-            })
+          ? [
+              t('data.recipe.effects.columnsAdded', {
+                count: stats.derivedColumns.length,
+                columns: stats.derivedColumns.join(', '),
+              }),
+              // V77: a derived month is only right if the date was read the right way.
+              ...stats.dateReadings.map(({ column, reading }) =>
+                t('data.recipe.effects.dateReading', {
+                  column,
+                  reading: dateReadingLines(reading, t).join(' '),
+                }),
+              ),
+            ].join(' · ')
           : t('data.recipe.effects.columnsAddedNone');
       case 'dropAnomalies':
         return t('data.recipe.effects.rows', { count: stats.droppedAnomalyRows });

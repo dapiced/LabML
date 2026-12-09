@@ -454,6 +454,16 @@ and a season). Each is scored **one step ahead** on the last fifth of the series
 (8 to 60 points), every forecast made strictly from what precedes it. The lowest
 MAE wins, is refitted on the whole series and forecasts 8 to 24 steps.
 
+**The date column is read in one order.** A chronological split and a forecast
+both rest on the order of the rows in time. On a file that writes the month
+first, reading each cell on its own put 23 of the 48 test rows of the energy
+demo outside the newest ones, and the test RMSE of the ensemble read 17.82
+where the honest split gives 19.25. The column is now read whole, in the order
+its own cells prove. The leaderboard, the model card and the forecast say which
+order, how many cells prove it and how many were set aside; the forecast also
+shows the rows it leaves out for an unreadable date or value. The rule is on
+the [formats](/docs/formats) page.
+
 That MAE is read on the points that chose the method. Measured against points
 kept away from everything, it ran about 20 % under what followed on series of 40
 to 80 points, and matched it at 240.

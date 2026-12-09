@@ -25,6 +25,7 @@
  * of it, the user's words and the column names alike. A share link is input
  * from a stranger.
  */
+import { dateReadingLines } from '@/features/ml/data/dates';
 import { filledLines, filledShare, MOSTLY_FILLED, readFilled } from '@/features/ml/train/filled';
 import { groupAuditLines } from '@/features/ml/train/group-audit';
 import type { RunRecord } from '@/features/ml/projects/types';
@@ -198,7 +199,11 @@ export function buildModelCard(
     line(
       'splitMode',
       summary.split
-        ? t(`ml.lab.card.split.${summary.split.mode}`, { column: summary.split.column })
+        ? [
+            t(`ml.lab.card.split.${summary.split.mode}`, { column: summary.split.column }),
+            // V77: a card that says « chronological » says how the dates were read.
+            ...dateReadingLines(summary.split.dates, t),
+          ].join(' ')
         : t(`ml.lab.card.split.${isClassification ? 'stratified' : 'random'}`),
     ),
   ];

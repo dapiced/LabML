@@ -162,3 +162,52 @@ describe('LeaderboardTable, ranking on the probabilities (V73)', () => {
     expect(screen.queryByTestId('probability-quality')).toBeNull();
   });
 });
+
+describe('LeaderboardTable: how the dates of a chronological split were read (V77)', () => {
+  const dated = (dates: NonNullable<TrainSummary['split']>['dates']) =>
+    ({ ...summary(133), split: { mode: 'chronological', column: 'when', dates } }) as TrainSummary;
+  const lines = () => screen.getAllByTestId('split-dates').map((node) => node.textContent?.trim());
+
+  it('says the proven order and each count, in English', async () => {
+    await i18n.changeLanguage('en');
+    render(
+      <LeaderboardTable
+        results={results}
+        summary={dated({
+          order: 'mdy',
+          proving: 116,
+          contrary: 1,
+          impossible: 2,
+          twoDigitYears: 0,
+        })}
+        taskType="binary"
+      />,
+    );
+    expect(lines()).toEqual([
+      'Dates read month first (12/31): 116 cells prove it.',
+      '1 cell written the other way round is not read as a date.',
+      '2 cells name a day that does not exist and are not read.',
+    ]);
+  });
+
+  it('says an unproven order, in French', async () => {
+    await i18n.changeLanguage('fr');
+    render(
+      <LeaderboardTable
+        results={results}
+        summary={dated({ order: 'dmy', proving: 0, contrary: 0, impossible: 0, twoDigitYears: 3 })}
+        taskType="binary"
+      />,
+    );
+    expect(lines()).toEqual([
+      "Dates lues jour d'abord (31/12), sans preuve : aucune cellule n'a de nombre supérieur à 12 pour distinguer le jour du mois.",
+      '3 années sur deux chiffres, lues selon une seule règle : 00 à 68 vaut 2000 à 2068, 69 à 99 vaut 1969 à 1999.',
+    ]);
+    await i18n.changeLanguage('en');
+  });
+
+  it('says nothing when the split has no reading to report', () => {
+    render(<LeaderboardTable results={results} summary={dated(undefined)} taskType="binary" />);
+    expect(screen.queryByTestId('split-dates')).toBeNull();
+  });
+});

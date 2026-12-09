@@ -1,3 +1,4 @@
+import type { DateReading } from '@/features/ml/data/dates';
 import type { FilledColumn } from '@/features/ml/train/pipeline';
 import type { TaskInfo, TaskType } from '@/features/ml/data/types';
 import type { RunNote } from '@/features/ml/train/journal';
@@ -178,6 +179,8 @@ export interface TrainSummary {
     column: string;
     /** Rows excluded because the split column had no usable value there. */
     dropped?: number;
+    /** V77: the order the dates were read in, and the cells that were not read. */
+    dates?: DateReading;
   };
   /**
    * V35: single columns that predict the target (almost) alone, measured by a

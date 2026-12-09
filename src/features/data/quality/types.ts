@@ -1,3 +1,4 @@
+import type { DateReading } from '@/features/ml/data/dates';
 import type { ValidityFinding } from '@/features/data/quality/validity';
 import type { ConsistencyFinding } from '@/features/data/quality/consistency';
 import type { ScoreBreakdown } from '@/features/data/quality/checks';
@@ -152,6 +153,8 @@ export interface CleanStats {
   droppedMissingRows: number;
   clippedCells: number;
   derivedColumns: string[];
+  /** V77: how each derived date column was read, when there is something to say. */
+  dateReadings: { column: string; reading: DateReading }[];
   /** V39: `<column>_absent` columns added, in the order they were added. */
   indicatorColumns: string[];
   /**
