@@ -200,7 +200,7 @@ self.onmessage = async (event: MessageEvent<DataWorkerRequest>) => {
     } else if (request.kind === 'apply') {
       if (header.length === 0) throw new Error('no-data');
       const options = { ...DEFAULT_RECIPE, ...request.options };
-      const result = applyRecipe(header, columns, options);
+      const result = applyRecipe(header, columns, options, request.fitted, sourceName);
       cleanedHeader = result.header;
       cleanedColumns = result.columns;
       post({
@@ -209,6 +209,7 @@ self.onmessage = async (event: MessageEvent<DataWorkerRequest>) => {
           report: buildQualityReport(result.header, result.columns),
           preview: previewOf(result.header, result.columns),
           stats: result.stats,
+          fitted: result.fitted,
         },
       });
     } else if (request.kind === 'export-contract') {

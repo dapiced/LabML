@@ -16,7 +16,7 @@ summary: What LabML reads, what it writes, and the exact shape of the model mani
 | Parquet              | SQL console         | read by DuckDB                                        |
 | JSON                 | SQL console         | array of objects                                      |
 | LabML model (.json)  | ML Lab              | an export, re-imported — see below                    |
-| LabML recipe (.json) | Data Studio         | an exported recipe, replayed                          |
+| LabML recipe (.json) | Data Studio         | an exported recipe, replayed with its fitted values   |
 | LabML backup (.json) | ML Lab              | runs, ledger, kept datasets: merged, see below        |
 | Image                | vision              | JPEG, PNG, WebP — whatever the browser decodes        |
 
@@ -219,6 +219,31 @@ With a quantile it gains `prediction_set` and `set_size` (classes joined by
 `|`, an empty cell for an empty set), or `interval_low` and `interval_high`
 for a regression. `predicted` stays the model's own answer in every case.
 Exports of formats 2 to 5 carry no rule, load as before, and the panel says so.
+
+## The recipe file
+
+A recipe exported from the Data Studio is a JSON file with three parts.
+
+| Key       | What it holds                                                                          |
+| --------- | -------------------------------------------------------------------------------------- |
+| `options` | The steps: which ones run, the strategy for missing values, the per-column overrides   |
+| `fitted`  | What the steps learned on the file: values and column names, never a row               |
+| `effect`  | What the recipe did on that file, as counts. Written for the reader, ignored on import |
+
+Under `fitted`: `source` and `rows` name the file the values come from, then
+`droppedColumns` lists the constant or near-empty columns that were removed,
+and `columns` gives, per column, the `type` it was read as, the `fill` value
+of its blanks and the `fillStrategy` that produced it (a column that asks
+for another strategy is fitted again), the `fences` its values are clamped to and the `spellings`
+kept for the variants that were merged. A `null` fill or `null` fences mean
+the file had none to give: a replay then fills or clamps nothing in that
+column, where reading the new file might have found something.
+
+On import, `fitted` is replayed as it is, and a column it does not know is
+fitted on the current file and named. A recipe with no `fitted` key, exported
+by an earlier version, still imports: its values are read off the current
+file, and the panel says so. A key this version does not understand is left
+out, never guessed.
 
 ## The reference profile
 

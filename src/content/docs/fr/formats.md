@@ -16,7 +16,7 @@ summary: Ce que LabML lit, ce qu'il écrit, et la forme exacte du manifeste de m
 | Parquet               | console SQL         | lu par DuckDB                                                      |
 | JSON                  | console SQL         | tableau d'objets                                                   |
 | Modèle LabML (.json)  | ML Lab              | export réimporté, voir plus bas                                    |
-| Recette LabML (.json) | Data Studio         | recette exportée puis rejouée                                      |
+| Recette LabML (.json) | Data Studio         | recette rejouée, valeurs figées                                    |
 | Sauvegarde LabML      | ML Lab              | runs, registre, jeux gardés : fusionnés, voir plus bas             |
 | Image                 | vision              | JPEG, PNG, WebP — tout ce que le navigateur décode                 |
 
@@ -228,6 +228,32 @@ cellule vide pour un ensemble vide), ou `interval_low` et `interval_high` pour
 une régression. `predicted` reste la réponse du modèle dans tous les cas. Les
 exports de formats 2 à 5 ne portent aucune règle, se chargent comme avant, et
 le panneau le dit.
+
+## Le fichier de recette
+
+Une recette exportée du Data Studio est un fichier JSON en trois parties.
+
+| Clé       | Ce qu'elle contient                                                                                 |
+| --------- | --------------------------------------------------------------------------------------------------- |
+| `options` | Les étapes : lesquelles s'exécutent, la stratégie des valeurs manquantes, les réglages par colonne  |
+| `fitted`  | Ce que les étapes ont appris sur le fichier : des valeurs et des noms de colonnes, jamais une ligne |
+| `effect`  | Ce que la recette a fait sur ce fichier, en comptes. Écrit pour le lecteur, ignoré à l'import       |
+
+Sous `fitted` : `source` et `rows` nomment le fichier d'où viennent les
+valeurs, puis `droppedColumns` liste les colonnes constantes ou presque vides
+qui ont été supprimées, et `columns` donne, par colonne, le `type` sous lequel
+elle a été lue, la valeur `fill` de ses blancs et la stratégie `fillStrategy` qui l'a produite
+(une colonne qui demande une autre stratégie est ajustée de nouveau), les bornes `fences` de
+l'écrêtage et les orthographes `spellings` gardées pour les variantes
+fusionnées. Un `fill` ou des `fences` à `null` signifient que le fichier
+n'avait rien à donner : un rejeu ne remplit ou n'écrête alors rien dans cette
+colonne, là où une lecture du nouveau fichier aurait pu trouver quelque chose.
+
+À l'import, `fitted` est rejoué tel quel, et une colonne qu'il ne connaît pas
+est ajustée sur le fichier courant et nommée. Une recette sans clé `fitted`,
+exportée par une version antérieure, s'importe toujours : ses valeurs sont lues
+sur le fichier courant, et le panneau le dit. Une clé que cette version ne
+comprend pas est laissée de côté, jamais devinée.
 
 ## Le profil de référence
 

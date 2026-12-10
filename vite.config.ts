@@ -602,7 +602,9 @@ export default defineConfig({
       // unit test is `backup-db.ts`, IndexedDB only, covered by `e2e/backup.spec.ts`.
       // Measured 09/12/2026 on 1,511 tests (V77): 73.58 / 65.49 / 65.39 / 74.77,
       // same conditions. Three floors go up by one.
-      thresholds: { statements: 73, branches: 65, functions: 65, lines: 74 },
+      // Measured 10/12/2026 on 1,528 tests (V78): 74.21 / 66.19 / 66.23 / 75.32.
+      // The four floors go up by one.
+      thresholds: { statements: 74, branches: 66, functions: 66, lines: 75 },
     },
   },
 });

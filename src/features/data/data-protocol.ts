@@ -1,5 +1,10 @@
 import type { DatasetMeta } from '@/features/ml/data/types';
-import type { CleanStats, QualityReport, RecipeOptions } from '@/features/data/quality/types';
+import type {
+  CleanStats,
+  FittedRecipe,
+  QualityReport,
+  RecipeOptions,
+} from '@/features/data/quality/types';
 import type { DriftReport } from '@/features/data/quality/drift';
 import type { JoinStats } from '@/features/data/quality/join';
 import type { ContractCheck } from '@/features/data/quality/contract';
@@ -7,7 +12,8 @@ import type { ContractCheck } from '@/features/data/quality/contract';
 export type DataWorkerRequest =
   | { kind: 'parse-file'; file: File }
   | { kind: 'parse-url'; url: string; name: string }
-  | { kind: 'apply'; options: RecipeOptions }
+  /** V78: `fitted` replays the values of the file an imported recipe was fitted on. */
+  | { kind: 'apply'; options: RecipeOptions; fitted?: FittedRecipe }
   | { kind: 'export-csv'; purpose: 'download' | 'lab' }
   | { kind: 'parse-compare-file'; file: File }
   | { kind: 'parse-compare-url'; url: string; name: string }
@@ -31,6 +37,8 @@ export interface DataApplyPayload {
   report: QualityReport;
   preview: Record<string, string>[];
   stats: CleanStats;
+  /** V78: the values this run used, written into an exported recipe. */
+  fitted: FittedRecipe;
 }
 
 export type DataWorkerResponse =

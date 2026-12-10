@@ -37,20 +37,42 @@ export function DataExportBar() {
 
   if (!stats) return null;
 
+  const clipped = Object.entries(stats.clippedByColumn);
+
   return (
-    <section className="flex flex-wrap items-center gap-3 pb-12">
-      <Button onClick={openInLab}>
-        <FlaskConical className="h-4 w-4" aria-hidden="true" />
-        {t('data.export.lab')}
-      </Button>
-      <Button variant="outline" onClick={exportCsv}>
-        <Download className="h-4 w-4" aria-hidden="true" />
-        {t('data.export.csv')}
-      </Button>
-      <Button variant="outline" onClick={exportRecipe}>
-        <FileJson className="h-4 w-4" aria-hidden="true" />
-        {t('data.export.recipe')}
-      </Button>
+    <section className="flex flex-col gap-3 pb-12">
+      {/* V78: said before the hand-off, where it matters. Measured on the
+          demos, the rows an isolation forest removes are the ones a model
+          gets wrong most often, so a score measured without them is better
+          than the one the whole file would give. */}
+      {(stats.droppedAnomalyRows > 0 || clipped.length > 0) && (
+        <div className="flex flex-col gap-1 text-xs text-muted" data-testid="export-notice">
+          {stats.droppedAnomalyRows > 0 && (
+            <p>{t('data.export.anomalyNote', { count: stats.droppedAnomalyRows })}</p>
+          )}
+          {clipped.length > 0 && (
+            <p>
+              {t('data.export.clipNote', {
+                columns: clipped.map(([column, cells]) => `${column} (${cells})`).join(', '),
+              })}
+            </p>
+          )}
+        </div>
+      )}
+      <div className="flex flex-wrap items-center gap-3">
+        <Button onClick={openInLab}>
+          <FlaskConical className="h-4 w-4" aria-hidden="true" />
+          {t('data.export.lab')}
+        </Button>
+        <Button variant="outline" onClick={exportCsv}>
+          <Download className="h-4 w-4" aria-hidden="true" />
+          {t('data.export.csv')}
+        </Button>
+        <Button variant="outline" onClick={exportRecipe}>
+          <FileJson className="h-4 w-4" aria-hidden="true" />
+          {t('data.export.recipe')}
+        </Button>
+      </div>
     </section>
   );
 }

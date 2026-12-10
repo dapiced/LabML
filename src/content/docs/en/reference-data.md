@@ -67,6 +67,43 @@ is filled**. When a strategy cannot be honoured, the blanks are **left blank**
 rather than filled with something invented. Columns filled without marking are
 announced by name.
 
+### A recipe is fitted once
+
+A cleaning step is a small model. The median that fills a blank, the bounds
+that clamp an outlier, the spelling a variant is merged into and the columns
+dropped as constant are **values read off one file**. An exported recipe
+carries them, under `fitted`, with the name of that file and its row count.
+
+Imported on another file, the recipe **replays those values** and does not
+read them again. The panel says so: whose values, how many columns were cleaned
+with a frozen value, and which columns the recipe holds no value for (a column it
+never saw, a step switched on since), which are fitted on the current file and
+named. A recipe exported before these values
+existed has none: it is recalculated on the current file, and the panel says
+that instead.
+
+Why it matters, measured on batches of 20 rows drawn from the demos. Read on
+its own, a batch fills titanic's `age` with anything from 16 to 45, where the
+file says 28; it clamps `fare` at anything from 11.6 to 273.8, where the file
+says 65.6; and in 37 batches of 200 it drops the target of the fraud demo,
+constant in so few rows. Replayed with the frozen values, every one of 200
+batches gives the cells the whole file gives, on the six demos.
+
+Two things are not frozen, and the panel says the first: the anomaly step
+searches the rows it is given, and the order of an ambiguous date column is
+proved by the cells of the current file.
+
+**Cleaning before the split was measured, and left alone.** The recipe runs
+before the lab sets rows aside, so the rows of the test set take part in a
+median. On four demos and ten seeds, fitting the fills and the bounds on the
+training rows only moved the accuracy by 0.4 point at most, in either
+direction. No split-aware cleaning was built.
+
+**What a cleaning takes out of a score is said before the hand-off.** Above
+« Open in the ML Lab », the Studio counts the rows removed as anomalies and
+names every column it clamped, with its cell count: it does not know which
+column you will predict.
+
 ## Before / after diff
 
 Which rows, which columns, which values changed. The hard part: a recipe drops
@@ -153,6 +190,12 @@ not cleaning: nothing is repaired, and nothing is blocked.
 
 Hand-written, seeded isolation forest: 100 trees, subsample 256, exact c(n).
 Replayable from the recipe.
+
+The rows it removes are not ordinary rows. Measured on the test rows of four
+demos, the best model is wrong on 15.4 % of the rows the forest flags against
+1.8 % of the others on the fraud demo, and 23.1 % against 18.1 % on titanic.
+A score measured after this step is measured without them, and the Studio says
+so before the data goes to the lab.
 
 ## SQL console
 
