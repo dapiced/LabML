@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import { profileColumn } from '@/features/ml/data/profile';
 import {
   describeSplit,
@@ -58,10 +58,18 @@ const TASKS: [string, string, Cell[]][] = [
 describe.each(TASKS)('the replay is the model: %s', (_name, target, values) => {
   let artifacts: TrainArtifacts;
   let columns: Map<string, Cell[]>;
-  const ready = run(target, { age, income, city, [target]: values }).then((result) => {
-    artifacts = result.artifacts;
-    columns = result.columns;
-  });
+  // The training is the setup, not a test. Started in the body of the describe, the three
+  // runs shared the thread and the first test paid for them inside its own five seconds:
+  // 3.4 to 4.2 s on the CI runner, then 5.1 s and a timeout. A hook runs them one task at a
+  // time, with a budget of its own.
+  let ready: Promise<void>;
+  beforeAll(() => {
+    ready = run(target, { age, income, city, [target]: values }).then((result) => {
+      artifacts = result.artifacts;
+      columns = result.columns;
+    });
+    return ready;
+  }, 30_000);
 
   it('walks the tree to the leaf the model answers from, and counts who shares it', async () => {
     await ready;
