@@ -6,6 +6,10 @@ disagree, in either direction. One entry per wave, newest first; the first six w
 (V1–V6, the MVP) predate the tables and are recorded in the archive, §B and §J. Each
 entry carries the opening sentence of its row and the reason the wave was built.
 
+## V83 — « Flag nothing » said as such
+
+The seventh finding of the review of V82, left aside there for want of a measure.
+
 ## V82 — Six defects a reading found, fixed
 
 Not a proposal of the lists: a review of `src/features/ml` and `src/features/data` asked for after V81, by reading and not by measure.

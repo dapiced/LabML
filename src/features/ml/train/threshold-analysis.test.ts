@@ -163,8 +163,11 @@ describe('threshold certainty (V79)', () => {
     expect(certainty.theoretical?.verdict).toBe('pays');
     expect(certainty.theoretical!.low).toBeGreaterThan(0);
     expect(certainty.suggested?.verdict).toBe('pays');
-    expect(certainty.suggested!.rangeLow).toBeLessThanOrEqual(certainty.suggested!.rangeHigh);
-    expect(certainty.suggested!.rangeHigh).toBeLessThan(0.5);
+    expect(certainty.suggested!.rangeLow!).toBeLessThanOrEqual(certainty.suggested!.rangeHigh!);
+    expect(certainty.suggested!.rangeHigh!).toBeLessThan(0.5);
+    // V83: every resample picked a cut, none preferred to flag nothing.
+    expect(certainty.suggested!.noAlarmResamples).toBe(0);
+    expect(certainty.suggested!.pickedResamples).toBe(200);
   });
 
   it('says « cannot tell » on a handful of rows, and never anything else', () => {
@@ -196,5 +199,68 @@ describe('threshold certainty (V79)', () => {
   it('resamples less on a large validation, and says how many times', () => {
     const certainty = thresholdCertainty(analysisOf(separated(8000)), 1, 5)!;
     expect(certainty.resamples).toBe(50);
+  });
+});
+
+// V83: « flag nothing » is a decision of its own. It used to come back as the
+// threshold 1, which flags every row whose probability is exactly 1.
+describe('flagging nothing (V83)', () => {
+  const analysisOf = (validation: [number, number][]) =>
+    analyzeThresholds(artifacts(validation, TEST), 'gbdt')!;
+
+  /**
+   * A saturated model, the kind k-nearest neighbours and naive Bayes give: a
+   * third of the rows sit at exactly 1, and most of those are negatives.
+   */
+  const saturated: [number, number][] = Array.from({ length: 120 }, (_, i) => {
+    if (i % 3 === 0) return [1, i % 12 === 0 ? 1 : 0];
+    return [0.1 + ((i * 7) % 10) / 100, i % 10 === 1 ? 1 : 0];
+  });
+
+  it('says « no-alarm » rather than a threshold of 1', () => {
+    // A false alarm at 100 against a missed case at 1: flagging the rows at 1
+    // costs 30 false alarms, flagging nothing a handful of missed cases.
+    expect(suggestThreshold(analysisOf(saturated), 100, 1)).toBe('no-alarm');
+    // The same rows with a missed case priced high: a real cut again.
+    expect(typeof suggestThreshold(analysisOf(saturated), 1, 100)).toBe('number');
+  });
+
+  it('keeps a cut of exactly 1 when flagging the surest rows is best', () => {
+    const sure: [number, number][] = [
+      [1, 1],
+      [1, 1],
+      [0.6, 0],
+      [0.4, 0],
+      [0.2, 1],
+    ];
+    expect(suggestThreshold(analysisOf(sure), 5, 1)).toBe(1);
+  });
+
+  it('prices « flag nothing » out of bag as no alarm, not as a cut at 1', () => {
+    const certainty = thresholdCertainty(analysisOf(saturated), 100, 1)!;
+    const suggested = certainty.suggested!;
+    expect(suggested.pickedResamples).toBe(200);
+    expect(suggested.noAlarmResamples).toBe(200);
+    // No resample picked a cut: there is no range to show.
+    expect(suggested.rangeLow).toBeNull();
+    expect(suggested.rangeHigh).toBeNull();
+    // The model's own answer flags the 40 rows at 1, 30 of them wrongly:
+    // flagging nothing saves about (30 × 100 − 10 × 1) / 120 per row. Read as
+    // a cut at 1, the same rows stayed flagged and the saving was 0 [0, 0].
+    expect(suggested.saving).toBeGreaterThan(15);
+    expect(suggested.low).toBeGreaterThan(0);
+    expect(suggested.verdict).toBe('pays');
+  });
+
+  it('counts the resamples that preferred to flag nothing beside the others', () => {
+    // Costs near the tipping point: some resamples pick a cut, some do not.
+    const mixed: [number, number][] = Array.from({ length: 60 }, (_, i) => [
+      i % 4 === 0 ? 0.8 : 0.2,
+      i % 8 === 0 || i % 15 === 1 ? 1 : 0,
+    ]);
+    const suggested = thresholdCertainty(analysisOf(mixed), 1, 1)!.suggested!;
+    expect(suggested.noAlarmResamples).toBeGreaterThan(0);
+    expect(suggested.noAlarmResamples).toBeLessThan(suggested.pickedResamples);
+    expect(suggested.rangeLow).not.toBeNull();
   });
 });

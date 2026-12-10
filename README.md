@@ -303,7 +303,7 @@ Wikimedia Commons), the portrait is NASA, public domain._
   a doc page carries its whole article, in English until the app mounts); Lighthouse
   mobile ≈ 0.99 on `/ml` under real throttling. Heavy dependencies (Dexie, SheetJS, ONNX
   Runtime) load lazily.
-- **Quality bar.** 1621 unit tests and 157 Playwright end-to-end tests across six
+- **Quality bar.** 1629 unit tests and 158 Playwright end-to-end tests across six
   projects — desktop, a phone viewport in English and in French, the desktop in French,
   dark mode, and Cloudflare Pages' own routing emulated by `wrangler pages dev` (a real
   404, the security headers as served) — covering offline PWA, a fake webcam, a
@@ -432,7 +432,7 @@ stopping for the boosting, measured and not built (V67), counterfactuals (V68), 
 result that reaches the lab whole instead of its first 200 rows (V69), and twin columns
 flagged before training (V70), a count of the cells the lab fills in (V71), a tooling
 wave that closes what the compiler and the suite can close (V72), a ranking on the
-quality of the probabilities, log loss or Brier (V73), a forecast band sized step by step (V74), decisions that travel with the export (V75), a backup of what the browser holds (V76), dates read in one order per column (V77), a cleaning recipe that replays the values it was fitted on (V78), a suggested threshold that says how sure it is (V79), a SQL console that reads the cleaned table next to the original file (V80), and the rest of the tooling: a worker whose handlers are tested, a weekly watch on the one dependency Dependabot cannot see, and the closed chapters of the plan moved to an archive (V81), and six defects found by a review of the code, among them a decimal-comma column with whole numbers that stayed text and a second file that cost the Data Studio its dataset (V82). Nothing is
+quality of the probabilities, log loss or Brier (V73), a forecast band sized step by step (V74), decisions that travel with the export (V75), a backup of what the browser holds (V76), dates read in one order per column (V77), a cleaning recipe that replays the values it was fitted on (V78), a suggested threshold that says how sure it is (V79), a SQL console that reads the cleaned table next to the original file (V80), and the rest of the tooling: a worker whose handlers are tested, a weekly watch on the one dependency Dependabot cannot see, and the closed chapters of the plan moved to an archive (V81), and six defects found by a review of the code, among them a decimal-comma column with whole numbers that stayed text and a second file that cost the Data Studio its dataset (V82), and a threshold panel that says « flag nothing » when that costs least, where it used to offer a threshold of 1.00 (V83). Nothing is
 proposed at the moment: both lists are delivered or closed. The consented generative chat (V12) stays
 postponed by product decision. No wave starts without an explicit launch command. The plan in progress lives in
 [PLAN.md](PLAN.md) and the closed chapters, moved verbatim, in [docs/PLAN-archive.md](docs/PLAN-archive.md); [CHANGELOG.md](CHANGELOG.md) is extracted from both — one entry per

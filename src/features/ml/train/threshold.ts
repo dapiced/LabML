@@ -121,6 +121,25 @@ export function thresholdMetrics(
 }
 
 /**
+ * V83: a cut above every probability. « Flag nothing » is a decision, not a
+ * threshold: reapply it with this cut, never with the 1 that `threshold`
+ * reports, which would flag every row whose probability is exactly 1.
+ */
+export const NO_ALARM_CUT = 1.01;
+
+export interface CostChoice extends ThresholdMetrics {
+  /**
+   * V83: true when flagging nothing costs least. The metrics are then those of
+   * no alarm at all, and `threshold` (1) is a label, not a cut to reapply.
+   * Measured on the three binary demos, 20 seeds, seven models and seven pairs
+   * of costs: k-nearest neighbours and naive Bayes give probabilities of
+   * exactly 1 (2 to 56 % of validation rows), and reading the 1 as a cut moved
+   * a displayed figure in 428 cases of 2,940.
+   */
+  noAlarm: boolean;
+}
+
+/**
  * The threshold minimizing fp·costFp + fn·costFn over every distinct
  * probability (plus "predict nothing"). Ties break toward the HIGHER
  * threshold — the more conservative decision raises fewer alarms.
@@ -130,7 +149,7 @@ export function bestThresholdByCost(
   p: number[],
   costFp: number,
   costFn: number,
-): ThresholdMetrics {
+): CostChoice {
   const positives = y.reduce((a, v) => a + v, 0);
   const pairs = sortedPairs(y, p);
 
@@ -145,10 +164,12 @@ export function bestThresholdByCost(
     const cost = fp * costFp + (positives - tp) * costFn;
     if (cost < best.cost) best = { threshold: pairs[i].p, cost };
   }
-  // "Predict nothing" optimal → an unreachable cut, reported as threshold 1.
-  const cut = Number.isFinite(best.threshold) ? best.threshold : 1.01;
+  // "Predict nothing" optimal → an unreachable cut, reported as threshold 1
+  // and named by `noAlarm`.
+  const noAlarm = !Number.isFinite(best.threshold);
+  const cut = noAlarm ? NO_ALARM_CUT : best.threshold;
   const metrics = thresholdMetrics(y, p, cut, costFp, costFn);
-  return { ...metrics, threshold: Math.min(cut, 1) };
+  return { ...metrics, threshold: Math.min(cut, 1), noAlarm };
 }
 
 export function calibrationCurve(y: number[], p: number[], binCount = 10): CalibrationCurve {

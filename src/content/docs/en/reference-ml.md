@@ -289,6 +289,18 @@ choice. A threshold picked on the test set would be fitted to it, and its
 metrics would stop being a measurement. When a run has no validation split
 holding both classes, no threshold is suggested and the panel says why.
 
+**Flagging nothing is an answer too.** When a false alarm costs far more than a
+missed case, the cheapest decision on validation can be to flag no row at all.
+That is not a threshold: the panel says it in a sentence and offers no button,
+since even at 0.99 the slider still flags the rows the model is surest of.
+Until V83 it came back as a threshold of 1.00, which flags every row whose
+probability is exactly 1. K-nearest neighbours and naive Bayes give such rows,
+2 to 56 % of the validation rows on the binary demos, and for them the saving
+shown beside the suggestion was priced for another decision than the one
+picked: a displayed figure moved in 428 cases of 2,940 measured, and in none on
+the other models. The resamples that preferred to flag nothing are now counted
+beside the range.
+
 ### How sure a suggestion is
 
 **A threshold picked on a hundred rows is a draw.** Resample the validation

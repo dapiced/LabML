@@ -100,3 +100,52 @@ describe('ThresholdPanel, how sure a suggestion is (V79)', () => {
     expect(screen.queryByTestId('threshold-certainty-theory')).toBeNull();
   });
 });
+
+// V83: when flagging nothing costs least, the panel says so and offers no
+// button: it is not a threshold the slider can reach.
+describe('ThresholdPanel, flagging nothing (V83)', () => {
+  /** A third of the rows at exactly 1, most of them negatives. */
+  const saturated: [number, number][] = Array.from({ length: 120 }, (_, i) => {
+    if (i % 3 === 0) return [1, i % 12 === 0 ? 1 : 0];
+    return [0.1 + ((i * 7) % 10) / 100, i % 10 === 1 ? 1 : 0];
+  });
+
+  beforeEach(async () => {
+    await i18n.changeLanguage('en');
+    useLabStore.setState({
+      thresholdAnalysis: analysis(saturated),
+      thresholdChoice: { threshold: 0.5, costFp: 100, costFn: 1 },
+    });
+  });
+
+  it('says it in place of the button, with its saving and the resamples counted', () => {
+    render(<ThresholdPanel />);
+    expect(screen.queryByTestId('threshold-best')).toBeNull();
+    expect(screen.queryByTestId('threshold-certainty-suggested')).toBeNull();
+    const line = screen.getByTestId('threshold-no-alarm').textContent;
+    expect(line).toContain('the validation prefers to flag nothing');
+    expect(line).toContain('On 200 of 200 resampled validations, flagging nothing was best.');
+    expect(line).toContain('The validation says it pays.');
+    expect(line).not.toContain('lands between');
+    expect(screen.getByTestId('threshold-suggestion-note').textContent).toContain(
+      'Flagging nothing is not a threshold',
+    );
+    // The costs still imply a threshold of their own, and it stays offered.
+    expect(screen.getByTestId('threshold-theory')).toBeTruthy();
+  });
+
+  it('says the same in French', async () => {
+    await i18n.changeLanguage('fr');
+    render(<ThresholdPanel />);
+    const line = screen.getByTestId('threshold-no-alarm').textContent;
+    expect(line).toContain('la validation préfère ne rien signaler');
+    expect(line).toContain('Sur 200 des 200 validations rééchantillonnées');
+  });
+
+  it('brings the button back when the costs make a threshold worth it', () => {
+    useLabStore.setState({ thresholdChoice: { threshold: 0.5, costFp: 1, costFn: 100 } });
+    render(<ThresholdPanel />);
+    expect(screen.getByTestId('threshold-best')).toBeTruthy();
+    expect(screen.queryByTestId('threshold-no-alarm')).toBeNull();
+  });
+});

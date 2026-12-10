@@ -265,7 +265,7 @@ export function ThresholdPanel() {
                 className="h-8 w-20 rounded-lg border border-line bg-surface px-2 font-mono text-sm text-ink"
               />
             </label>
-            {suggested !== null && (
+            {typeof suggested === 'number' && (
               <Button
                 variant="outline"
                 size="sm"
@@ -288,23 +288,47 @@ export function ThresholdPanel() {
           </div>
           <p className="max-w-sm text-xs text-muted" data-testid="threshold-suggestion-note">
             {t(
-              suggested !== null
-                ? 'ml.lab.threshold.suggestionSource'
-                : 'ml.lab.threshold.noSuggestion',
+              suggested === null
+                ? 'ml.lab.threshold.noSuggestion'
+                : suggested === 'no-alarm'
+                  ? 'ml.lab.threshold.noAlarmNote'
+                  : 'ml.lab.threshold.suggestionSource',
             )}
           </p>
 
           {/* V79: how sure each suggestion is. The one picked on validation is a
               draw, shown with where it lands on resampled rows; the one the costs
               imply is fixed, and says what it rests on. */}
+          {/* V83: « flag nothing » is said as such, with no button: it is not a
+              threshold, and the resamples that preferred it are counted. */}
+          {suggested === 'no-alarm' && !certainty?.suggested && (
+            <p className="max-w-sm text-xs text-muted" data-testid="threshold-no-alarm">
+              {t('ml.lab.threshold.noAlarmForCosts')}.
+            </p>
+          )}
           {certainty?.suggested && suggested !== null && (
-            <p className="max-w-sm text-xs text-muted" data-testid="threshold-certainty-suggested">
-              {t('ml.lab.threshold.bestForCosts', { threshold: suggested.toFixed(2) })}
+            <p
+              className="max-w-sm text-xs text-muted"
+              data-testid={
+                suggested === 'no-alarm' ? 'threshold-no-alarm' : 'threshold-certainty-suggested'
+              }
+            >
+              {suggested === 'no-alarm'
+                ? t('ml.lab.threshold.noAlarmForCosts')
+                : t('ml.lab.threshold.bestForCosts', { threshold: suggested.toFixed(2) })}
               {'. '}
-              {t('ml.lab.threshold.certaintyRange', {
-                low: certainty.suggested.rangeLow.toFixed(2),
-                high: certainty.suggested.rangeHigh.toFixed(2),
-              })}{' '}
+              {suggested !== 'no-alarm' &&
+                certainty.suggested.rangeLow !== null &&
+                certainty.suggested.rangeHigh !== null &&
+                `${t('ml.lab.threshold.certaintyRange', {
+                  low: certainty.suggested.rangeLow.toFixed(2),
+                  high: certainty.suggested.rangeHigh.toFixed(2),
+                })} `}
+              {certainty.suggested.noAlarmResamples > 0 &&
+                `${t('ml.lab.threshold.certaintyNoAlarm', {
+                  count: certainty.suggested.noAlarmResamples,
+                  resamples: certainty.suggested.pickedResamples,
+                })} `}
               {sayCertainty(certainty.suggested, certainty.rows)}
             </p>
           )}
