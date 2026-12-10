@@ -126,6 +126,83 @@ describe('V47 — the target cannot move under a running computation', () => {
   });
 });
 
+/** A finished run on screen: one model, a summary, nothing else running. */
+function runDone(summary: Record<string, unknown> = {}) {
+  readyToTrain();
+  useLabStore.getState().train();
+  latest().answer({ kind: 'model-start', key: 'tree', index: 0, total: 1 });
+  latest().answer({ kind: 'model-result', result: result('tree') });
+  latest().answer({
+    kind: 'train-complete',
+    summary: { taskType: 'classification', seed: 42, featureColumns: ['a', 'b'], ...summary },
+  } as unknown as WorkerResponse);
+}
+
+const lastOf = <K extends WorkerRequest['kind']>(kind: K) =>
+  latest()
+    .sent.filter((request): request is Extract<WorkerRequest, { kind: K }> => request.kind === kind)
+    .at(-1);
+
+describe('what is computed from a run reads that run, not the controls', () => {
+  it('tunes, curves and reranks with the split and weighting the run was trained with', () => {
+    runDone({ split: { mode: 'group', column: 'a', dropped: 0 } });
+    // Both controls stay editable after a run, to prepare the next one.
+    useLabStore.getState().setClassWeighting(true);
+    useLabStore.getState().setSplitChoice(null);
+
+    useLabStore.getState().tune('knn');
+    useLabStore.getState().learningCurve('tree');
+    useLabStore.getState().robustRank();
+    for (const kind of ['tune', 'learning-curve', 'robust-rank'] as const) {
+      const config = lastOf(kind)!.config;
+      expect(config.split, kind).toEqual({ mode: 'group', column: 'a' });
+      expect(config.classWeighting, kind).toBeUndefined();
+    }
+  });
+
+  it('carries the weighting of a weighted run even once the box is unticked', () => {
+    runDone({ classWeighting: 'balanced' });
+    useLabStore.getState().setClassWeighting(false);
+    useLabStore.getState().tune('knn');
+    expect(lastOf('tune')!.config.classWeighting).toBe('balanced');
+    expect(lastOf('tune')!.config.split).toBeUndefined();
+  });
+
+  it('a new training reads the controls as they are now', () => {
+    runDone();
+    useLabStore.getState().setClassWeighting(true);
+    useLabStore.getState().train();
+    expect(lastOf('train')!.config.classWeighting).toBe('balanced');
+  });
+});
+
+describe('training again while something reads the run', () => {
+  it('stops a tuning, a curve and a robust ranking before the run is replaced', () => {
+    runDone();
+    useLabStore.getState().tune('knn');
+    useLabStore.getState().learningCurve('tree');
+    useLabStore.getState().robustRank();
+    useLabStore.getState().train();
+
+    const kinds = latest().sent.map((request) => request.kind);
+    const trainAt = kinds.lastIndexOf('train');
+    for (const cancel of ['cancel-tune', 'cancel-curve', 'cancel-robust'] as const) {
+      expect(kinds.indexOf(cancel), cancel).toBeGreaterThan(-1);
+      expect(kinds.indexOf(cancel), cancel).toBeLessThan(trainAt);
+    }
+    // The late answers of what was stopped are for a run that is gone.
+    latest().answer({ kind: 'tune-cancelled' });
+    expect(useLabStore.getState().trainStatus).toBe('training');
+    expect(useLabStore.getState().tuneStatus).toBe('idle');
+  });
+
+  it('sends no cancellation when nothing is running', () => {
+    runDone();
+    useLabStore.getState().train();
+    expect(latest().sent.some((request) => request.kind.startsWith('cancel-'))).toBe(false);
+  });
+});
+
 describe('V47 — a crashed worker does not leave the page spinning', () => {
   it('drops the dead worker and clears every busy flag', () => {
     readyToTrain();

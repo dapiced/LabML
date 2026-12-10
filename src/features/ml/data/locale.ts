@@ -185,10 +185,12 @@ export function detectColumnFormat(
     if (isMissingCell(raw)) continue;
     total++;
     const value = (raw as string).trim();
-    if (ENGLISH_NUMBER.test(value)) {
-      english++;
-      continue;
-    }
+    // A whole number is written the same way in both conventions, so it
+    // counts for both. Counted as English only, the integers of a French
+    // column (`10`, `12,5`, `8`) kept it under the confidence floor and the
+    // column stayed text. The two refusals below still hold: a column that
+    // already reads correctly is left alone, and so is one with no comma.
+    if (ENGLISH_NUMBER.test(value)) english++;
     if (FRENCH_NUMBER.test(value)) {
       french++;
       if (/[ \u00a0\u202f.]/.test(value)) grouped = true;

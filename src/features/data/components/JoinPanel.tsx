@@ -15,6 +15,7 @@ export function JoinPanel() {
   const status = useDataStore((s) => s.status);
   const meta = useDataStore((s) => s.meta);
   const joinStatus = useDataStore((s) => s.joinStatus);
+  const joinError = useDataStore((s) => s.joinError);
   const candidate = useDataStore((s) => s.joinCandidate);
   const stats = useDataStore((s) => s.joinStats);
   const loadJoinFile = useDataStore((s) => s.loadJoinFile);
@@ -82,6 +83,12 @@ export function JoinPanel() {
           </span>
         )}
       </div>
+
+      {joinError !== null && (
+        <p className="text-sm text-copper" role="alert" data-testid="join-error">
+          {t('data.join.refused', { detail: joinError })}
+        </p>
+      )}
 
       {joinStatus === 'ready' && candidate && (
         <div className="flex flex-wrap items-center gap-3" data-testid="join-ready">

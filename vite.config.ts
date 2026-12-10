@@ -612,7 +612,9 @@ export default defineConfig({
       // The worker's handlers ran nothing under test and now run at 91 %, which
       // is where the three points come from. Statements go up by three, branches
       // by three, functions and lines by two: 0.29 over 79 is no margin.
-      thresholds: { statements: 77, branches: 69, functions: 69, lines: 78 },
+      // Measured 10/12/2026 on 1,621 tests (V82): 78.26 / 69.82 / 69.94 / 79.58.
+      // Lines go up by one. The other three stay: none has a margin over a point.
+      thresholds: { statements: 77, branches: 69, functions: 69, lines: 79 },
     },
   },
 });

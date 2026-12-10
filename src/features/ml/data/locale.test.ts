@@ -14,6 +14,7 @@ import {
   isNonDefault,
   normalizeNumber,
 } from '@/features/ml/data/locale';
+import { SNIFF_BYTES, sniffFile, withoutPartialUtf8 } from '@/features/ml/data/read';
 
 /** "Québec;Montréal;coût" as French Excel writes it (windows-1252). */
 const CP1252 = new Uint8Array([
@@ -125,6 +126,21 @@ describe('V38 — a column is rewritten only when doing nothing would lose it', 
     expect(detectColumnFormat('quantité', ['3', '120', '7', '45', '9'])).toBeNull();
   });
 
+  it('counts a whole number for the French reading too: it is written the same way', () => {
+    // Half of these are integers. Counted as English only, they held the
+    // column under the floor and a price column stayed text.
+    const values = ['10', '12,5', '8', '9,99', '7', '3,5', '4', '6,25'];
+    const format = detectColumnFormat('prix', values);
+    expect(format).not.toBeNull();
+    expect(format!.matched).toBe(8);
+    expect(format!.total).toBe(8);
+    expect(format!.grouped).toBe(false);
+  });
+
+  it('still REFUSES English thousands mixed with integers: they read correctly as written', () => {
+    expect(detectColumnFormat('amount', ['1,234', '5,678', '300', '45', '12', '9,000'])).toBeNull();
+  });
+
   it('REFUSES a column too small to judge', () => {
     expect(detectColumnFormat('prix', ['12,50', '3,25'])).toBeNull();
   });
@@ -188,5 +204,45 @@ describe('V38 — when the reading is worth announcing at all', () => {
         decimalColumns: [{ column: 'prix', decimal: ',', matched: 6, total: 6, grouped: false }],
       }),
     ).toBe(true);
+  });
+});
+
+/**
+ * The head of a large file stops at a byte count. A strict decoder refuses a
+ * character cut in two, and the whole file was then read as windows-1252.
+ */
+describe('the sniffed head of a file larger than the sniff', () => {
+  const bytesOf = (text: string) => new TextEncoder().encode(text);
+
+  it('drops a character cut short at the end, whatever its length, and nothing else', () => {
+    const e = bytesOf('é'); // two bytes
+    const euro = bytesOf('€'); // three
+    const emoji = bytesOf('😀'); // four
+    expect(withoutPartialUtf8(Uint8Array.of(0x61, e[0]))).toEqual(Uint8Array.of(0x61));
+    expect(withoutPartialUtf8(Uint8Array.of(0x61, euro[0], euro[1]))).toEqual(Uint8Array.of(0x61));
+    expect(withoutPartialUtf8(Uint8Array.of(0x61, ...emoji.subarray(0, 3)))).toEqual(
+      Uint8Array.of(0x61),
+    );
+    // Whole characters are kept, as is plain ASCII and an empty head.
+    expect(withoutPartialUtf8(bytesOf('aé'))).toEqual(bytesOf('aé'));
+    expect(withoutPartialUtf8(bytesOf('a😀'))).toEqual(bytesOf('a😀'));
+    expect(withoutPartialUtf8(bytesOf('abc'))).toEqual(bytesOf('abc'));
+    expect(withoutPartialUtf8(new Uint8Array(0))).toEqual(new Uint8Array(0));
+  });
+
+  it('reads a UTF-8 file as UTF-8 when the cut falls inside an accent', async () => {
+    // One ASCII byte, then two-byte characters: byte 262,144 is the second half of an é.
+    const head = `a${'é'.repeat(SNIFF_BYTES / 2)}`;
+    const file = new Blob([`${head};x\n`]);
+    expect(file.size).toBeGreaterThan(SNIFF_BYTES);
+    const sniffed = await sniffFile(file);
+    expect(sniffed.encoding).toEqual({ encoding: 'utf-8', utf8Failed: false, hadBom: false });
+  });
+
+  it('still falls back for a file that is not UTF-8', async () => {
+    const latin = new Uint8Array(SNIFF_BYTES + 10).fill(0xe9); // é in windows-1252
+    const sniffed = await sniffFile(new Blob([latin]));
+    expect(sniffed.encoding.encoding).toBe('windows-1252');
+    expect(sniffed.encoding.utf8Failed).toBe(true);
   });
 });

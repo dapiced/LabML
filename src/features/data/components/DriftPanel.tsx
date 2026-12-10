@@ -36,6 +36,7 @@ export function DriftPanel() {
   const status = useDataStore((s) => s.status);
   const meta = useDataStore((s) => s.meta);
   const driftStatus = useDataStore((s) => s.driftStatus);
+  const driftError = useDataStore((s) => s.driftError);
   const report = useDataStore((s) => s.driftReport);
   const compareMeta = useDataStore((s) => s.compareMeta);
   const loadCompareFile = useDataStore((s) => s.loadCompareFile);
@@ -129,6 +130,12 @@ export function DriftPanel() {
           </span>
         )}
       </div>
+
+      {driftError !== null && (
+        <p className="text-sm text-copper" role="alert" data-testid="drift-error">
+          {t('data.drift.refused', { detail: driftError })}
+        </p>
+      )}
 
       {driftStatus === 'done' && report && compareMeta && (
         <div className="flex flex-col gap-4" data-testid="drift-result">

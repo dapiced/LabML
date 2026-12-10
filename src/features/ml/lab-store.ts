@@ -21,6 +21,7 @@ import { thresholdArtifact } from '@/features/ml/store/artifacts';
 import { createResponseHandlers } from '@/features/ml/store/responses';
 import { isConformalRefusal } from '@/features/ml/train/conformal-analysis';
 import { isEmptyRule, type DecisionRule } from '@/features/ml/train/decision-rule';
+import type { TrainConfig } from '@/features/ml/train/types';
 
 /** V65: a submission belongs to one scored file and one model. */
 const noSubmission = {
@@ -38,6 +39,22 @@ export {
 export { isStaleResponse, isTrainingBusy } from '@/features/ml/store/fence';
 
 let worker: Worker | null = null;
+
+/**
+ * The split and the class weighting of the run on screen, for what is computed
+ * FROM it. The two controls stay editable once a run is done, to prepare the
+ * next one, and they do not reset it: read live, a tuning compared weighted
+ * models, or another split, with a leaderboard trained otherwise.
+ */
+function runSettings(
+  state: Pick<LabState, 'summary'>,
+): Pick<TrainConfig, 'split' | 'classWeighting'> {
+  const split = state.summary?.split;
+  return {
+    ...(split !== undefined && { split: { mode: split.mode, column: split.column } }),
+    ...(state.summary?.classWeighting === 'balanced' && { classWeighting: 'balanced' as const }),
+  };
+}
 
 function terminateWorker() {
   worker?.terminate();
@@ -324,6 +341,14 @@ export const useLabStore = create<LabState>((set, get) => {
     train() {
       const state = get();
       if (!state.target || !state.task || state.trainStatus === 'training') return;
+      // A file being scored has no cancellation: its answer would land on the new run.
+      if (state.batchStatus === 'scoring') return;
+      // The worker keeps a tuning, a curve or a robust ranking going between
+      // two steps of a new training, and its late answer passed the fence once
+      // that training was done. They are stopped before the run they read is replaced.
+      if (state.tuneStatus === 'running') send({ kind: 'cancel-tune' });
+      if (state.curveStatus === 'running') send({ kind: 'cancel-curve' });
+      if (state.robustStatus === 'running') send({ kind: 'cancel-robust' });
       const features = state.profiles
         .map((p) => p.name)
         .filter((name) => name !== state.target && effectiveExclusion(state, name) === null);
@@ -417,8 +442,7 @@ export const useLabStore = create<LabState>((set, get) => {
           features,
           seed: state.seed,
           testRatio: TEST_RATIO,
-          ...(state.splitChoice !== null && { split: state.splitChoice }),
-          ...(state.classWeighting && { classWeighting: 'balanced' as const }),
+          ...runSettings(state),
         },
       });
     },
@@ -443,8 +467,7 @@ export const useLabStore = create<LabState>((set, get) => {
           features,
           seed: state.seed,
           testRatio: TEST_RATIO,
-          ...(state.splitChoice !== null && { split: state.splitChoice }),
-          ...(state.classWeighting && { classWeighting: 'balanced' as const }),
+          ...runSettings(state),
         },
       });
     },
@@ -468,8 +491,7 @@ export const useLabStore = create<LabState>((set, get) => {
           features,
           seed: state.seed,
           testRatio: TEST_RATIO,
-          ...(state.splitChoice !== null && { split: state.splitChoice }),
-          ...(state.classWeighting && { classWeighting: 'balanced' as const }),
+          ...runSettings(state),
         },
       });
     },

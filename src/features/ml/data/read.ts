@@ -45,6 +45,23 @@ export interface ReadOverrides {
 }
 
 /**
+ * The bytes without a UTF-8 character cut short at their end. The head of a
+ * large file stops at a byte count, not at a character: when the cut fell
+ * inside an `é`, the strict decoder refused the head and the whole file, valid
+ * UTF-8 from end to end, was read as windows-1252. At most three bytes go, and
+ * on a file in another encoding losing them changes nothing to the verdict.
+ */
+export function withoutPartialUtf8(bytes: Uint8Array): Uint8Array {
+  let lead = bytes.length - 1;
+  // Walk back over continuation bytes (10xxxxxx) to the byte that opens the character.
+  while (lead >= 0 && bytes.length - lead <= 3 && (bytes[lead] & 0xc0) === 0x80) lead -= 1;
+  if (lead < 0) return bytes;
+  const first = bytes[lead];
+  const needed = first >= 0xf0 ? 4 : first >= 0xe0 ? 3 : first >= 0xc0 ? 2 : 1;
+  return bytes.length - lead < needed ? bytes.subarray(0, lead) : bytes;
+}
+
+/**
  * Looks at the head of a file and decides how to read it. Reads bytes, not
  * text: the encoding question cannot be answered after the browser has already
  * decoded (and mangled) the file.
@@ -53,7 +70,9 @@ export async function sniffFile(
   file: Blob,
   overrides?: ReadOverrides,
 ): Promise<{ encoding: ReturnType<typeof decodeBytes>['choice']; delimiter: Delimiter }> {
-  const head = new Uint8Array(await file.slice(0, SNIFF_BYTES).arrayBuffer());
+  const slice = new Uint8Array(await file.slice(0, SNIFF_BYTES).arrayBuffer());
+  // Only a cut made here can split a character: a whole file ends where it ends.
+  const head = file.size > SNIFF_BYTES ? withoutPartialUtf8(slice) : slice;
   const { text, choice } = decodeBytes(head, overrides?.encoding);
   return {
     encoding: choice,

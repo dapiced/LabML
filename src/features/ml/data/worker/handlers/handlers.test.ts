@@ -123,6 +123,14 @@ describe('the worker before any file', () => {
     expect(await ask(state, { kind: 'parse-url', url: '/x.csv', name: 'x.csv' })).toEqual([
       { kind: 'error', message: 'HTTP 404' },
     ]);
+    // A batch that cannot be fetched fails like a file would: in the panel
+    // that asked, with the run on screen left alone.
+    expect(
+      await ask(state, { kind: 'score-batch-url', url: '/b.csv', name: 'b.csv', model: 'tree' }),
+    ).toEqual([{ kind: 'batch-error', message: 'HTTP 404' }]);
+    expect(await ask(state, { kind: 'score-imported-url', url: '/b.csv', name: 'b.csv' })).toEqual([
+      { kind: 'import-error', message: 'HTTP 404' },
+    ]);
     expect(await ask(state, { kind: 'nope' } as unknown as WorkerRequest)).toEqual([
       { kind: 'error', message: 'unhandled-request:nope' },
     ]);

@@ -6,6 +6,10 @@ disagree, in either direction. One entry per wave, newest first; the first six w
 (V1–V6, the MVP) predate the tables and are recorded in the archive, §B and §J. Each
 entry carries the opening sentence of its row and the reason the wave was built.
 
+## V82 — Six defects a reading found, fixed
+
+Not a proposal of the lists: a review of `src/features/ml` and `src/features/data` asked for after V81, by reading and not by measure.
+
 ## V81 — Tooling: what was left
 
 The rest of G9, a wave with nothing to see in the interface, like V72.
