@@ -22,6 +22,21 @@ import { downloadFile } from '@/lib/download';
 const DISPLAY_CAP = 200;
 /** The view the active file is always reachable under. */
 const MAIN_VIEW = 'dataset';
+/**
+ * V80: the table the Data Studio holds, after its own reading, a join and the
+ * recipe. Measured on the demos: DuckDB reads `quantity` of cafe-sales as text,
+ * a decimal comma as text, and refuses a windows-1252 file outright, where the
+ * app reads all three. A table and not a view: a view parses the CSV again on
+ * every query (214 to 249 ms against 87 to 96 on four million cells).
+ */
+const CLEANED_TABLE = 'cleaned';
+const CLEANED_FILE = 'labml-cleaned.csv';
+const defaultQuery = (table: string) => `SELECT * FROM ${table} LIMIT 20`;
+
+type Cleaned =
+  | { state: 'loading' }
+  | { state: 'ready'; rows: number; columns: number }
+  | { state: 'failed'; reason: string };
 
 type Status = 'idle' | 'loading' | 'ready' | 'failed';
 
@@ -35,13 +50,29 @@ export function SqlPanel() {
   const navigate = useNavigate();
   const sqlSource = useDataStore((s) => s.sqlSource);
   const sendSqlToLab = useDataStore((s) => s.sendSqlToLab);
+  const dataReady = useDataStore((s) => s.status === 'ready');
+  const applying = useDataStore((s) => s.applying);
+  const tableVersion = useDataStore((s) => s.tableVersion);
+  const sqlTable = useDataStore((s) => s.sqlTable);
+  const requestSqlTable = useDataStore((s) => s.requestSqlTable);
+  const clearSqlTable = useDataStore((s) => s.clearSqlTable);
+  const joined = useDataStore((s) => s.joinStats !== null);
 
   const engineRef = useRef<SqlEngine | null>(null);
   const mountedRef = useRef(true);
   const [status, setStatus] = useState<Status>('idle');
   const [failure, setFailure] = useState<string | null>(null);
   const [tables, setTables] = useState<string[]>([]);
-  const [sql, setSql] = useState(`SELECT * FROM ${MAIN_VIEW} LIMIT 20`);
+  const [sql, setSql] = useState(defaultQuery(MAIN_VIEW));
+  // V80: why DuckDB could not read the original file, when it could not.
+  const [originalUnread, setOriginalUnread] = useState<string | null>(null);
+  const [cleaned, setCleaned] = useState<Cleaned | null>(null);
+  // The result on screen was computed on a `cleaned` that has since changed.
+  const [stale, setStale] = useState(false);
+  const requestedRef = useRef(0);
+  const loadedRef = useRef(false);
+  const resultSqlRef = useRef('');
+  const loadChainRef = useRef<Promise<void>>(Promise.resolve());
   const [result, setResult] = useState<SqlTable | null>(null);
   // V69: the query behind the result on screen. An export runs THIS, not the
   // text of the box, which may have been edited since.
@@ -98,15 +129,31 @@ export function SqlPanel() {
       }
       engineRef.current = engine;
       const attached: string[] = [];
+      let unread: string | null = null;
       if (sqlSource) {
-        const bytes = sqlSource.file
-          ? new Uint8Array(await sqlSource.file.arrayBuffer())
-          : new Uint8Array(await (await fetch(sqlSource.url as string)).arrayBuffer());
-        await attach(engine, sqlSource.name, bytes, MAIN_VIEW);
-        attached.push(MAIN_VIEW);
+        // V80: a file DuckDB cannot read (windows-1252, Excel) no longer keeps
+        // the console shut. The app read it, and `cleaned` is that reading.
+        try {
+          const bytes = sqlSource.file
+            ? new Uint8Array(await sqlSource.file.arrayBuffer())
+            : new Uint8Array(await (await fetch(sqlSource.url as string)).arrayBuffer());
+          await attach(engine, sqlSource.name, bytes, MAIN_VIEW);
+          attached.push(MAIN_VIEW);
+        } catch (error) {
+          unread = error instanceof Error ? error.message : String(error);
+        }
       }
       if (!mountedRef.current) return;
       setTables(attached);
+      setOriginalUnread(unread);
+      if (unread !== null) {
+        setSql((current) =>
+          current === defaultQuery(MAIN_VIEW) ? defaultQuery(CLEANED_TABLE) : current,
+        );
+      }
+      requestedRef.current = 0;
+      loadedRef.current = false;
+      setCleaned(null);
       setStatus('ready');
     } catch (error) {
       if (engine && engineRef.current === engine) {
@@ -118,6 +165,53 @@ export function SqlPanel() {
       setStatus('failed');
     }
   }, [attach, sqlSource]);
+
+  // V80: ask for the Studio's table once the console is open, and again each
+  // time the table moves. Never while a recipe is running: that table is not
+  // the one on screen yet.
+  useEffect(() => {
+    if (status !== 'ready' || !dataReady || applying || tableVersion === 0) return;
+    if (requestedRef.current === tableVersion) return;
+    requestedRef.current = tableVersion;
+    setCleaned((current) => current ?? { state: 'loading' });
+    requestSqlTable();
+  }, [applying, dataReady, requestSqlTable, status, tableVersion]);
+
+  useEffect(() => {
+    if (status !== 'ready' || !sqlTable) return;
+    const table = sqlTable;
+    clearSqlTable();
+    // A table that moved again while this one travelled: the next one is on its way.
+    if (table.version !== useDataStore.getState().tableVersion) return;
+    loadChainRef.current = loadChainRef.current.then(async () => {
+      const engine = engineRef.current;
+      if (!engine) return;
+      try {
+        await engine.register(CLEANED_FILE, new TextEncoder().encode(table.content));
+        // `header=true`: a table of text columns only gives the sniffer nothing
+        // to tell its first line from the others.
+        await engine.run(
+          `CREATE OR REPLACE TABLE "${CLEANED_TABLE}" AS SELECT * FROM read_csv_auto('${CLEANED_FILE}', header=true)`,
+          1,
+        );
+        await engine.drop(CLEANED_FILE);
+        if (!mountedRef.current) return;
+        setCleaned({ state: 'ready', rows: table.rows, columns: table.columns });
+        setTables((previous) =>
+          previous.includes(CLEANED_TABLE) ? previous : [...previous, CLEANED_TABLE],
+        );
+        // Announced, never replaced in silence: the rows on screen stay, marked.
+        if (loadedRef.current && /\bcleaned\b/i.test(resultSqlRef.current)) setStale(true);
+        loadedRef.current = true;
+      } catch (error) {
+        if (!mountedRef.current) return;
+        setCleaned({
+          state: 'failed',
+          reason: error instanceof Error ? error.message : String(error),
+        });
+      }
+    });
+  }, [clearSqlTable, sqlTable, status]);
 
   const addFile = useCallback(
     async (file: File) => {
@@ -144,11 +238,15 @@ export function SqlPanel() {
       setExportError(null);
       setResult(await engine.run(sql, DISPLAY_CAP));
       setResultSql(sql);
+      resultSqlRef.current = sql;
+      setStale(false);
     } catch (error) {
       // DuckDB's own message names the line and the token — far more useful
       // than anything we could paraphrase.
       setQueryError(error instanceof Error ? error.message : String(error));
       setResult(null);
+      resultSqlRef.current = '';
+      setStale(false);
     } finally {
       setRunning(false);
     }
@@ -234,11 +332,50 @@ export function SqlPanel() {
 
       {status === 'ready' && (
         <div className="flex flex-col gap-4">
-          <p className="text-sm text-muted">
-            {tables.length > 0
-              ? t('data.sql.tables', { tables: tables.join(', '), file: sqlSource?.name ?? '' })
-              : t('data.sql.noSource')}
-          </p>
+          <ul className="flex flex-col gap-1 text-sm text-muted" data-testid="sql-tables">
+            {tables.includes(MAIN_VIEW) && (
+              <li data-testid="sql-original">
+                {t('data.sql.tableDataset', { file: sqlSource?.name ?? '' })}
+              </li>
+            )}
+            {originalUnread !== null && (
+              <li data-testid="sql-original-unread" className="text-[var(--copper)]">
+                {t('data.sql.originalUnread', {
+                  file: sqlSource?.name ?? '',
+                  reason: originalUnread,
+                })}
+              </li>
+            )}
+            {cleaned?.state === 'loading' && (
+              <li data-testid="sql-cleaned-loading">{t('data.sql.cleanedLoading')}</li>
+            )}
+            {cleaned?.state === 'ready' && (
+              <li data-testid="sql-cleaned">
+                {t(joined ? 'data.sql.tableCleanedJoin' : 'data.sql.tableCleaned', {
+                  count: cleaned.rows,
+                  rows: cleaned.rows.toLocaleString(lang),
+                  columns: cleaned.columns,
+                })}
+              </li>
+            )}
+            {cleaned?.state === 'failed' && (
+              <li data-testid="sql-cleaned-failed" className="text-[var(--copper)]">
+                {t('data.sql.cleanedFailed', { reason: cleaned.reason })}
+              </li>
+            )}
+            {tables.some((name) => name !== MAIN_VIEW && name !== CLEANED_TABLE) && (
+              <li data-testid="sql-added">
+                {t('data.sql.tablesAdded', {
+                  tables: tables
+                    .filter((name) => name !== MAIN_VIEW && name !== CLEANED_TABLE)
+                    .join(', '),
+                })}
+              </li>
+            )}
+            {tables.length === 0 && cleaned === null && originalUnread === null && (
+              <li>{t('data.sql.noSource')}</li>
+            )}
+          </ul>
 
           <label className="flex flex-col gap-1.5">
             <span className="text-sm font-medium">{t('data.sql.queryLabel')}</span>
@@ -286,6 +423,11 @@ export function SqlPanel() {
 
           {result && (
             <div className="flex flex-col gap-2" data-testid="sql-result">
+              {stale && (
+                <p className="text-sm text-[var(--copper)]" data-testid="sql-stale" role="status">
+                  {t('data.sql.stale')}
+                </p>
+              )}
               <p className="flex items-center gap-2 text-sm text-muted">
                 <TableIcon className="h-4 w-4" aria-hidden="true" />
                 {result.truncated

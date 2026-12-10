@@ -8,17 +8,17 @@ summary: Ce que LabML lit, ce qu'il écrit, et la forme exacte du manifeste de m
 
 ## Ce qui peut entrer
 
-| Format                | Où                  | Notes                                                              |
-| --------------------- | ------------------- | ------------------------------------------------------------------ |
-| CSV                   | partout             | délimiteur détecté par preuve ; virgule, point-virgule, tabulation |
-| TSV                   | partout             | cas particulier du précédent                                       |
-| Excel (.xlsx)         | ML Lab, Data Studio | première feuille, première ligne comme en-tête                     |
-| Parquet               | console SQL         | lu par DuckDB                                                      |
-| JSON                  | console SQL         | tableau d'objets                                                   |
-| Modèle LabML (.json)  | ML Lab              | export réimporté, voir plus bas                                    |
-| Recette LabML (.json) | Data Studio         | recette rejouée, valeurs figées                                    |
-| Sauvegarde LabML      | ML Lab              | runs, registre, jeux gardés : fusionnés, voir plus bas             |
-| Image                 | vision              | JPEG, PNG, WebP — tout ce que le navigateur décode                 |
+| Format                | Où                  | Notes                                                                          |
+| --------------------- | ------------------- | ------------------------------------------------------------------------------ |
+| CSV                   | partout             | délimiteur détecté par preuve ; virgule, point-virgule, tabulation             |
+| TSV                   | partout             | cas particulier du précédent                                                   |
+| Excel (.xlsx)         | ML Lab, Data Studio | première feuille, première ligne comme en-tête ; en SQL par la table `cleaned` |
+| Parquet               | console SQL         | lu par DuckDB                                                                  |
+| JSON                  | console SQL         | tableau d'objets                                                               |
+| Modèle LabML (.json)  | ML Lab              | export réimporté, voir plus bas                                                |
+| Recette LabML (.json) | Data Studio         | recette rejouée, valeurs figées                                                |
+| Sauvegarde LabML      | ML Lab              | runs, registre, jeux gardés : fusionnés, voir plus bas                         |
+| Image                 | vision              | JPEG, PNG, WebP — tout ce que le navigateur décode                             |
 
 ### Encodage et séparateur décimal
 

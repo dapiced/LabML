@@ -203,8 +203,32 @@ DuckDB-Wasm, MIT, self-hosted, single-threaded (no COOP/COEP headers). Pinned to
 **1.28.0** for a measured reason: from 1.29 its binaries exceed Cloudflare's
 25 MiB per-file limit.
 
-Queries the active dataset plus any CSV, Parquet or JSON attached to the
-session. A result exports to CSV or **Parquet**, or moves to the ML Lab, in one
+Two tables are ready when the console opens, and any CSV, Parquet or JSON
+attached to the session adds one more.
+
+| Table     | What it is                                                                 | Read by |
+| --------- | -------------------------------------------------------------------------- | ------- |
+| `dataset` | the file exactly as it was dropped, before the recipe and before a join    | DuckDB  |
+| `cleaned` | the table the Data Studio holds now: its own reading, the join, the recipe | the app |
+
+Two tables and not one, because the two readings differ and each has its use.
+A result on `dataset` traces to a file you can reopen; a result on `cleaned`
+is the one the ML Lab would train on. Measured on the ten demo files and on
+two French exports: both readings agree on eight demos. On `cafe-sales`,
+DuckDB reads `quantity` as text, because two cells hold a mark the app counts
+as missing, and refuses `SUM(quantity)`; on a decimal comma it reads the
+price as text and `AVG` answers nothing; a windows-1252 file it refuses
+outright. And the recipe changes the answers by itself: 891 rows against 784
+on `titanic`, seven spellings of a product against four on `cafe-sales`.
+
+`cleaned` is loaded again each time the recipe or a join moves the table. A
+result on screen that read the previous one is marked as such and stays until
+you run the query again. When DuckDB cannot read the original file, the
+console opens on `cleaned` alone and shows DuckDB's own message. Read back by
+DuckDB, `cleaned` matches the app's table on 73 columns of 74 across those
+twelve files; the last one counts « 4.5 » and « 4.50 » as one number.
+
+A result exports to CSV or **Parquet**, or moves to the ML Lab, in one
 click. All three are written by the engine through `COPY … TO` and carry every
 row of the result, not the 200 the console paints; a NULL leaves as an empty
 cell. See [hand a SQL result to the ML Lab](/docs/sql-vers-le-lab).

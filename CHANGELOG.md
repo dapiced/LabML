@@ -6,6 +6,10 @@ entry per wave, newest first; the first six waves (V1–V6, the MVP) predate the
 are recorded in PLAN.md §B and §J. Each entry carries the opening sentence of its row and
 the reason the wave was built.
 
+## V80 — SQL over the table the Data Studio holds
+
+What was left of G10.
+
 ## V79 — A suggested threshold that says how sure it is
 
 G11.

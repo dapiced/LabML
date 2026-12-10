@@ -14,7 +14,8 @@ export type DataWorkerRequest =
   | { kind: 'parse-url'; url: string; name: string }
   /** V78: `fitted` replays the values of the file an imported recipe was fitted on. */
   | { kind: 'apply'; options: RecipeOptions; fitted?: FittedRecipe }
-  | { kind: 'export-csv'; purpose: 'download' | 'lab' }
+  // V80: `sql` hands the same table to the SQL console, as the table `cleaned`.
+  | { kind: 'export-csv'; purpose: 'download' | 'lab' | 'sql' }
   | { kind: 'parse-compare-file'; file: File }
   | { kind: 'parse-compare-url'; url: string; name: string }
   | { kind: 'parse-join-file'; file: File }
@@ -45,7 +46,15 @@ export type DataWorkerResponse =
   | { kind: 'progress'; rows: number }
   | { kind: 'parsed'; payload: DataParsePayload }
   | { kind: 'applied'; payload: DataApplyPayload }
-  | { kind: 'csv'; purpose: 'download' | 'lab'; name: string; content: string }
+  | {
+      kind: 'csv';
+      purpose: 'download' | 'lab' | 'sql';
+      name: string;
+      content: string;
+      /** V80: the shape of what was written, so the console can say what it holds. */
+      rows: number;
+      columns: number;
+    }
   | { kind: 'drift'; meta: DatasetMeta; payload: DriftReport }
   // The second file is parsed; the UI can now offer the candidate keys.
   | { kind: 'join-ready'; name: string; rows: number; candidates: string[] }

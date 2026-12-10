@@ -20,6 +20,11 @@ const fake = {
   csvAsked: [] as string[],
   parquetAsked: [] as string[],
   failExport: false,
+  /** V80: what the engine was asked to run and to hold, and a file it refuses. */
+  ran: [] as string[],
+  registered: [] as string[],
+  dropped: [] as string[],
+  unreadable: '',
 };
 
 vi.mock('@/features/data/sql/engine', () => ({
@@ -29,8 +34,15 @@ vi.mock('@/features/data/sql/engine', () => ({
       const engine = {
         flavour: 'eh' as const,
         closed: false,
-        register: async () => undefined,
-        run: async () => fake.table,
+        register: async (name: string) => {
+          if (name === fake.unreadable) throw new Error('Invalid Input Error: Invalid unicode');
+          fake.registered.push(name);
+        },
+        drop: async (name: string) => void fake.dropped.push(name),
+        run: async (sql: string) => {
+          fake.ran.push(sql);
+          return fake.table;
+        },
         toParquet: async (sql: string) => {
           fake.parquetAsked.push(sql);
           return new Uint8Array([1, 2, 3]);
@@ -56,6 +68,35 @@ vi.mock('@/lib/download', () => ({
 
 const { SqlPanel } = await import('@/features/data/SqlPanel');
 
+const realRequest = useDataStore.getState().requestSqlTable;
+
+/** V80: a Studio with a table, whose worker answers a request with `content`. */
+function studio(name: string, table: { rows: number; columns: number }) {
+  const asked: number[] = [];
+  useDataStore.setState({
+    status: 'ready',
+    applying: false,
+    tableVersion: 1,
+    sqlSource: { name, file: new File(['a,b\n1,2\n'], name), url: null },
+    requestSqlTable: () => {
+      const version = useDataStore.getState().tableVersion;
+      asked.push(version);
+      useDataStore.setState({ sqlTable: { version, content: 'a,b\n1,2\n', ...table } });
+    },
+  });
+  return asked;
+}
+
+async function openConsole() {
+  const user = userEvent.setup();
+  renderPanel();
+  await user.click(screen.getByTestId('sql-open'));
+  await waitFor(() => expect(release).not.toBeNull());
+  await act(async () => release?.());
+  await screen.findByTestId('sql-input');
+  return user;
+}
+
 function renderPanel() {
   return render(
     <MemoryRouter>
@@ -72,7 +113,20 @@ beforeEach(async () => {
   fake.parquetAsked.length = 0;
   fake.failExport = false;
   fake.table = { columns: ['a', 'b'], rows: [['1', '2']], totalRows: 1, truncated: false };
-  useDataStore.setState({ labHandoff: null });
+  fake.ran.length = 0;
+  fake.registered.length = 0;
+  fake.dropped.length = 0;
+  fake.unreadable = '';
+  useDataStore.setState({
+    labHandoff: null,
+    status: 'idle',
+    applying: false,
+    sqlSource: null,
+    tableVersion: 0,
+    sqlTable: null,
+    joinStats: null,
+    requestSqlTable: realRequest,
+  });
   await i18n.changeLanguage('en');
 });
 
@@ -185,5 +239,132 @@ describe('SqlPanel exports (V69)', () => {
       'The result could not be exported (Parser Error: syntax error).',
     );
     expect(downloads).toHaveLength(0);
+  });
+});
+
+describe('SqlPanel reads the table the Studio holds (V80)', () => {
+  it('loads `cleaned` as a table next to `dataset`, and frees the bytes it came from', async () => {
+    const asked = studio('cafe-sales.csv', { rows: 112, columns: 6 });
+    await openConsole();
+    expect(await screen.findByTestId('sql-cleaned')).toHaveTextContent(
+      'cleaned: 112 rows and 6 columns, the table the Data Studio holds now, as the app read it and after the recipe.',
+    );
+    expect(screen.getByTestId('sql-original')).toHaveTextContent(
+      'dataset: cafe-sales.csv, the original file as DuckDB reads it, before the recipe.',
+    );
+    expect(asked).toEqual([1]);
+    expect(fake.registered).toEqual(['cafe-sales.csv', 'labml-cleaned.csv']);
+    expect(fake.dropped).toEqual(['labml-cleaned.csv']);
+    expect(fake.ran.at(-1)).toBe(
+      `CREATE OR REPLACE TABLE "cleaned" AS SELECT * FROM read_csv_auto('labml-cleaned.csv', header=true)`,
+    );
+    // The CSV was handed over once: the store does not keep a second copy of the table.
+    expect(useDataStore.getState().sqlTable).toBeNull();
+    // The default query still reads the original file.
+    expect(screen.getByTestId('sql-input')).toHaveValue('SELECT * FROM dataset LIMIT 20');
+  });
+
+  it('opens on `cleaned` alone when DuckDB cannot read the original file', async () => {
+    fake.unreadable = 'latin1.csv';
+    studio('latin1.csv', { rows: 30, columns: 3 });
+    await openConsole();
+    expect(await screen.findByTestId('sql-original-unread')).toHaveTextContent(
+      "DuckDB could not read latin1.csv as it was dropped, so there is no table dataset. The app did read it: query cleaned. In DuckDB's words: Invalid Input Error: Invalid unicode",
+    );
+    expect(screen.queryByTestId('sql-original')).not.toBeInTheDocument();
+    expect(await screen.findByTestId('sql-cleaned')).toHaveTextContent('cleaned: 30 rows');
+    expect(screen.getByTestId('sql-input')).toHaveValue('SELECT * FROM cleaned LIMIT 20');
+  });
+
+  it('opens on `cleaned` alone for a spreadsheet, which the console used to refuse', async () => {
+    studio('pets.xlsx', { rows: 8, columns: 4 });
+    await openConsole();
+    expect(await screen.findByTestId('sql-original-unread')).toHaveTextContent(
+      'sql-unsupported-file:pets.xlsx',
+    );
+    expect(await screen.findByTestId('sql-cleaned')).toHaveTextContent('cleaned: 8 rows');
+  });
+
+  it('reloads `cleaned` when the recipe moves, and marks the result that read the old one', async () => {
+    const asked = studio('cafe-sales.csv', { rows: 112, columns: 6 });
+    const user = await openConsole();
+    await screen.findByTestId('sql-cleaned');
+    const input = screen.getByTestId('sql-input');
+    await user.clear(input);
+    await user.type(input, 'SELECT COUNT(*) FROM cleaned');
+    await user.click(screen.getByTestId('sql-run'));
+    await screen.findByTestId('sql-result');
+    expect(screen.queryByTestId('sql-stale')).not.toBeInTheDocument();
+
+    // A recipe is running: the table on its way is not asked for yet.
+    act(() => useDataStore.setState({ applying: true }));
+    expect(asked).toEqual([1]);
+    useDataStore.setState({
+      requestSqlTable: () => {
+        asked.push(2);
+        useDataStore.setState({
+          sqlTable: { version: 2, content: 'a,b\n1,2\n', rows: 118, columns: 6 },
+        });
+      },
+    });
+    act(() => useDataStore.setState({ applying: false, tableVersion: 2 }));
+
+    await waitFor(() => expect(screen.getByTestId('sql-cleaned')).toHaveTextContent('118 rows'));
+    expect(asked).toEqual([1, 2]);
+    expect(await screen.findByTestId('sql-stale')).toHaveTextContent(
+      'The table cleaned has changed since this result was computed. Run the query again to read the new one.',
+    );
+    // Running again reads the new table: the mark goes.
+    await user.click(screen.getByTestId('sql-run'));
+    await waitFor(() => expect(screen.queryByTestId('sql-stale')).not.toBeInTheDocument());
+  });
+
+  it('leaves a result on `dataset` unmarked, and says after a join that the join is in', async () => {
+    studio('cafe-sales.csv', { rows: 112, columns: 6 });
+    const user = await openConsole();
+    await screen.findByTestId('sql-cleaned');
+    await user.click(screen.getByTestId('sql-run'));
+    await screen.findByTestId('sql-result');
+    useDataStore.setState({
+      requestSqlTable: () =>
+        useDataStore.setState({
+          sqlTable: { version: 2, content: 'a,b\n1,2\n', rows: 112, columns: 8 },
+        }),
+    });
+    act(() =>
+      useDataStore.setState({
+        tableVersion: 2,
+        joinStats: {} as NonNullable<ReturnType<typeof useDataStore.getState>['joinStats']>,
+      }),
+    );
+    await waitFor(() =>
+      expect(screen.getByTestId('sql-cleaned')).toHaveTextContent(
+        'cleaned: 112 rows and 8 columns, the table the Data Studio holds now, as the app read it, after the join and the recipe.',
+      ),
+    );
+    expect(screen.queryByTestId('sql-stale')).not.toBeInTheDocument();
+  });
+
+  it('drops a table that moved again while it travelled', async () => {
+    studio('cafe-sales.csv', { rows: 112, columns: 6 });
+    useDataStore.setState({
+      requestSqlTable: () =>
+        useDataStore.setState({
+          sqlTable: { version: 0, content: 'a,b\n1,2\n', rows: 1, columns: 2 },
+        }),
+    });
+    await openConsole();
+    await waitFor(() => expect(useDataStore.getState().sqlTable).toBeNull());
+    expect(fake.registered).toEqual(['cafe-sales.csv']);
+    expect(screen.getByTestId('sql-cleaned-loading')).toBeInTheDocument();
+  });
+
+  it('says so in French', async () => {
+    await i18n.changeLanguage('fr');
+    studio('cafe-sales.csv', { rows: 112, columns: 6 });
+    await openConsole();
+    expect(await screen.findByTestId('sql-cleaned')).toHaveTextContent(
+      "cleaned : 112 lignes et 6 colonnes, la table que le Data Studio tient en ce moment, telle que l'application l'a lue et après la recette.",
+    );
   });
 });

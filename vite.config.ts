@@ -606,7 +606,9 @@ export default defineConfig({
       // The four floors go up by one.
       // Measured 10/12/2026 on 1,541 tests (V79): 74.74 / 66.56 / 67.00 / 75.80.
       // No floor moves: none of the four crosses a whole point with a margin.
-      thresholds: { statements: 74, branches: 66, functions: 66, lines: 75 },
+      // Measured 10/12/2026 on 1,552 tests (V80): 75.16 / 66.90 / 67.43 / 76.30.
+      // Functions and lines go up by one. Statements stay: 0.16 over is no margin.
+      thresholds: { statements: 74, branches: 66, functions: 67, lines: 76 },
     },
   },
 });

@@ -48,12 +48,21 @@ interface DataState {
   /** Cleaned CSV handed to the ML Lab, consumed once by the page. */
   labHandoff: { name: string; content: string } | null;
   /**
-   * V29 — where the SQL console can re-read the CURRENT file's raw bytes. The
-   * console queries the file as it was dropped, not the cleaned version: the
-   * recipe belongs to the Data Studio, and pretending otherwise would make the
-   * SQL results untraceable to anything the user can point at.
+   * V29 — where the SQL console can re-read the CURRENT file's raw bytes, as
+   * the view `dataset`: the file as it was dropped, read by DuckDB, so a
+   * result on it traces to something the user can reopen.
    */
   sqlSource: { name: string; file: File | null; url: string | null } | null;
+  /**
+   * V80: the console also reads the table the Studio holds, as `cleaned`. The
+   * version moves each time that table does (a file, a join, a recipe), so the
+   * console knows when the one it loaded is no longer the one on screen.
+   */
+  tableVersion: number;
+  /** The current table as CSV, stamped with its version; consumed once by the console. */
+  sqlTable: { version: number; content: string; rows: number; columns: number } | null;
+  requestSqlTable: () => void;
+  clearSqlTable: () => void;
   driftStatus: 'idle' | 'parsing' | 'done';
   driftReport: DriftReport | null;
   compareMeta: DatasetMeta | null;
@@ -88,6 +97,8 @@ interface DataState {
 }
 
 let worker: Worker | null = null;
+/** V80: never reset, so the table of a new file is never taken for the previous one. */
+let tableSerial = 0;
 
 function terminateWorker() {
   worker?.terminate();
@@ -114,6 +125,8 @@ const initialData = {
   exportedFile: null,
   labHandoff: null,
   sqlSource: null,
+  tableVersion: 0,
+  sqlTable: null,
   driftStatus: 'idle' as const,
   driftReport: null,
   compareMeta: null,
@@ -153,6 +166,8 @@ export const useDataStore = create<DataState>((set, get) => {
         } else if (message.kind === 'applied') {
           set({
             applying: false,
+            // Every change to the table ends here: a parse and a join both replay the recipe.
+            tableVersion: ++tableSerial,
             cleanedReport: message.payload.report,
             cleanedPreview: message.payload.preview,
             stats: message.payload.stats,
@@ -215,6 +230,17 @@ export const useDataStore = create<DataState>((set, get) => {
         } else if (message.kind === 'csv') {
           if (message.purpose === 'lab') {
             set({ labHandoff: { name: message.name, content: message.content } });
+          } else if (message.purpose === 'sql') {
+            // The worker answers in order: a recipe sent after this request has
+            // not been counted yet, so the version read here is the table's own.
+            set({
+              sqlTable: {
+                version: get().tableVersion,
+                content: message.content,
+                rows: message.rows,
+                columns: message.columns,
+              },
+            });
           } else {
             set({
               exportedFile: { name: message.name, mime: 'text/csv', content: message.content },
@@ -381,6 +407,15 @@ export const useDataStore = create<DataState>((set, get) => {
 
     clearLabHandoff() {
       set({ labHandoff: null });
+    },
+
+    requestSqlTable() {
+      if (get().status !== 'ready') return;
+      send({ kind: 'export-csv', purpose: 'sql' });
+    },
+
+    clearSqlTable() {
+      set({ sqlTable: null });
     },
 
     sendSqlToLab(name, content) {

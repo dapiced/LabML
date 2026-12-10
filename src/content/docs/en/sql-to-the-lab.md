@@ -9,8 +9,10 @@ summary: Filter, join or aggregate in SQL, then train on the result — with no 
 ## The gesture
 
 1. Open the [Data Studio](/data) and load a file.
-2. In the **SQL console**, write your query. The active dataset is queryable by
-   name, and you can attach other files — CSV, Parquet or JSON.
+2. In the **SQL console**, write your query. Two tables are there: `dataset`,
+   the file as you dropped it, and `cleaned`, the table the Data Studio holds
+   after its own reading, a join and the recipe. You can attach other files:
+   CSV, Parquet or JSON.
 3. Once the result is right, click **Send to the ML Lab**.
 
 The result becomes the lab's active dataset. Nothing is written to disk on the
@@ -49,6 +51,20 @@ for it, which turned a numeric column into text. Measured after the fix: the
 590 rows arrive, and a plain `SELECT *` over each of the lab's six demos gives
 back the same rows, the same columns and the same inferred types as the file
 itself.
+
+## Which table to query
+
+To train on what the recipe produced, query `cleaned`: it is the table the
+« Open in the ML Lab » button of the recipe would send, with SQL on top. To
+check what the file itself says, query `dataset`. The two can sit in one
+query, which is the quickest way to see what the recipe did:
+
+```sql
+SELECT (SELECT COUNT(*) FROM dataset) AS as_dropped, COUNT(*) AS cleaned FROM cleaned
+```
+
+A file added to the console is read by DuckDB, like `dataset`: a decimal comma
+there stays text. Load it in the Data Studio instead if the app must read it.
 
 ## The cost, announced
 

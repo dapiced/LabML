@@ -219,7 +219,34 @@ DuckDB-Wasm, MIT, auto-hébergé, mono-thread (pas d'en-têtes COOP/COEP). Épin
 à **1.28.0** pour une raison mesurée : à partir de 1.29 les binaires dépassent
 la limite Cloudflare de 25 Mio par fichier.
 
-Interroge le dataset actif plus tout CSV, Parquet ou JSON attaché à la session.
+Deux tables sont prêtes à l'ouverture de la console, et tout CSV, Parquet ou
+JSON attaché à la session en ajoute une.
+
+| Table     | Ce qu'elle est                                                                       | Lue par       |
+| --------- | ------------------------------------------------------------------------------------ | ------------- |
+| `dataset` | le fichier tel qu'il a été déposé, avant la recette et avant une jointure            | DuckDB        |
+| `cleaned` | la table que le Data Studio tient en ce moment : sa lecture, la jointure, la recette | l'application |
+
+Deux tables et non une, parce que les deux lectures diffèrent et que chacune a
+son usage. Un résultat sur `dataset` se rattache à un fichier que vous pouvez
+rouvrir ; un résultat sur `cleaned` est celui sur lequel le ML Lab
+s'entraînerait. Mesuré sur les dix fichiers de démonstration et sur deux
+exports français : les deux lectures concordent sur huit démos. Sur
+`cafe-sales`, DuckDB lit `quantity` comme du texte, parce que deux cellules
+portent une marque que l'application compte comme manquante, et refuse
+`SUM(quantity)` ; sur une virgule décimale il lit le prix comme du texte et
+`AVG` ne répond rien ; un fichier windows-1252, il le refuse en bloc. Et la
+recette change les réponses à elle seule : 891 lignes contre 784 sur `titanic`,
+sept graphies d'un produit contre quatre sur `cafe-sales`.
+
+`cleaned` est rechargée chaque fois que la recette ou une jointure déplace la
+table. Un résultat à l'écran qui lisait la précédente est marqué comme tel et
+reste là jusqu'à ce que vous relanciez la requête. Quand DuckDB ne sait pas lire
+le fichier d'origine, la console s'ouvre sur `cleaned` seule et montre le
+message de DuckDB. Relue par DuckDB, `cleaned` retrouve la table de
+l'application sur 73 colonnes sur 74 de ces douze fichiers ; la dernière compte
+« 4.5 » et « 4.50 » pour un seul nombre.
+
 Un résultat s'exporte en CSV ou en **Parquet**, ou part au ML Lab, en un clic.
 Les trois sont écrits par le moteur via `COPY … TO` et portent toutes les lignes
 du résultat, pas les 200 que la console peint ; un NULL part comme une cellule
