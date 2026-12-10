@@ -313,6 +313,47 @@ serait ajusté, et ses métriques cesseraient d'être une mesure. Quand un run n
 pas de jeu de validation contenant les deux classes, aucun seuil n'est suggéré
 et le panneau dit pourquoi.
 
+### À quel point une suggestion est sûre
+
+**Un seuil choisi sur cent lignes est un tirage.** Rééchantillonnez les lignes
+de validation et choisissez de nouveau : sur 20 graines, le seuil suggéré a
+bougé sur une plage large de 0,27 à 0,36 sur titanic (133 lignes de validation)
+et de 0,40 à 0,47 sur fraud (96 lignes, dont 8 fraudes). Le panneau affiche
+cette plage à côté de la suggestion.
+
+**Les coûts impliquent leur propre seuil.** Si un cas manqué coûte cinq fois une
+fausse alerte, signaler une ligne dès que sa probabilité atteint 1 / (1 + 5)
+minimise le coût attendu, dans la mesure où les probabilités sont calibrées.
+Rien n'est choisi sur aucune ligne. Mesuré sur les lignes de test des trois
+démos binaires, pour trois paires de coûts, ce seuil a coûté autant que celui
+choisi sur la validation, ou moins, dans 8 cas sur 9 : 104,1 contre 110,3 sur
+titanic, 12,2 contre 14,3 sur fraud. Le panneau propose les deux, et la courbe
+de calibration à côté dit jusqu'où se fier au second.
+
+**Chacun dit ce que les lignes de validation peuvent dire.** Le panneau estime
+ce qu'un seuil économise face à la réponse du modèle, pour 100 lignes, avec
+l'intervalle que donnent 90 % des validations rééchantillonnées. Pour le seuil
+choisi sur la validation, l'économie est lue sur les lignes absentes de chaque
+rééchantillon, car une économie lue sur les lignes qui l'ont choisi est
+optimiste. Puis l'un de deux verdicts :
+
+- **la validation dit que ça paie**, quand tout l'intervalle est une économie.
+  Sur les 360 verdicts de la mesure, 12 l'ont dit, et les 12 seuils ont coûté
+  moins sur les lignes de test ;
+- **elle ne peut pas le dire**, avec le nombre de lignes qui n'ont pas suffi.
+  C'est la réponse habituelle sur quelques dizaines de lignes, et c'est la
+  réponse honnête.
+
+Il n'y a pas de troisième verdict. Un intervalle entièrement du côté de la
+perte s'est trompé 7 fois sur 9 sur la démo fraud, donc il n'est pas annoncé
+comme une perte. Et aucune règle rééchantillonnée n'a remplacé la suggestion :
+la médiane des seuils rééchantillonnés et le milieu de la partie plate de la
+courbe de coût ont coûté la même chose sur le test.
+
+Le tableau sous les suggestions mesure toujours, sur le jeu de test, le seuil
+que vous avez réglé. C'est le chiffre à lire ; les lignes au-dessus disent quoi
+en attendre à l'avance.
+
 ### Le seuil décide les fichiers scorés
 
 Sur un modèle binaire, le seuil que vous réglez **décide chaque fichier scoré

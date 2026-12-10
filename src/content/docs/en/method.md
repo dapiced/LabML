@@ -58,6 +58,12 @@ show the coverage observed on that file, and a threshold applied to a batch is
 priced against the model's own answer. A figure aimed at is always shown with
 the figure measured.
 
+A choice made on few rows gets the same treatment. The threshold suggested for
+your costs is picked on validation, and resampling those rows moves it by a
+third of the scale on the demos. So the panel shows where it lands, what the
+validation rows can say of its saving, and beside it the threshold the costs
+alone imply, which is picked on no row.
+
 ## Why seed 42, everywhere
 
 Everything that draws at random in LabML — the split, initialisation,

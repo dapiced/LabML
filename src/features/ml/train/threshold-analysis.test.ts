@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { bestThresholdByCost } from '@/features/ml/train/threshold';
-import { analyzeThresholds, suggestThreshold } from '@/features/ml/train/threshold-analysis';
+import {
+  analyzeThresholds,
+  suggestThreshold,
+  theoreticalThreshold,
+  thresholdCertainty,
+} from '@/features/ml/train/threshold-analysis';
 import type { TrainedModel } from '@/features/ml/train/models';
 import type { TrainArtifacts } from '@/features/ml/train/trainer';
 
@@ -119,5 +124,77 @@ describe('threshold suggestion (V53)', () => {
       [0.7, 1],
       [0.2, 0],
     ]);
+  });
+});
+
+// V79: a suggested threshold says how sure it is, and the costs imply one too.
+describe('threshold certainty (V79)', () => {
+  const analysisOf = (validation: [number, number][]) =>
+    analyzeThresholds(artifacts(validation, TEST), 'gbdt')!;
+
+  /** A model that knows: positives near 0.9, negatives near 0.1, with `n` rows. */
+  const separated = (n: number): [number, number][] =>
+    Array.from({ length: n }, (_, i) => {
+      const positive = i % 3 === 0;
+      const jitter = ((i * 37) % 20) / 100;
+      return [positive ? 0.45 - jitter / 2 : 0.05 + jitter / 2, positive ? 1 : 0];
+    });
+
+  it('reads the theoretical threshold off the two costs', () => {
+    expect(theoreticalThreshold(1, 5)).toBeCloseTo(1 / 6, 10);
+    expect(theoreticalThreshold(5, 1)).toBeCloseTo(5 / 6, 10);
+    expect(theoreticalThreshold(1, 1)).toBe(0.5);
+    // Every cut costs the same when nothing costs anything.
+    expect(theoreticalThreshold(0, 0)).toBeNull();
+    expect(theoreticalThreshold(Number.NaN, 1)).toBeNull();
+  });
+
+  it('is the same on every call: the resampling is seeded', () => {
+    const analysis = analysisOf(separated(120));
+    expect(thresholdCertainty(analysis, 1, 5)).toEqual(thresholdCertainty(analysis, 1, 5));
+  });
+
+  it('says « pays » when every resample saves', () => {
+    // Every positive sits under 0.5: the model's own answer misses them all,
+    // and a cut near 1/6 catches them for a handful of false alarms.
+    const certainty = thresholdCertainty(analysisOf(separated(300)), 1, 5)!;
+    expect(certainty.rows).toBe(300);
+    expect(certainty.resamples).toBe(200);
+    expect(certainty.theoretical?.verdict).toBe('pays');
+    expect(certainty.theoretical!.low).toBeGreaterThan(0);
+    expect(certainty.suggested?.verdict).toBe('pays');
+    expect(certainty.suggested!.rangeLow).toBeLessThanOrEqual(certainty.suggested!.rangeHigh);
+    expect(certainty.suggested!.rangeHigh).toBeLessThan(0.5);
+  });
+
+  it('says « cannot tell » on a handful of rows, and never anything else', () => {
+    const certainty = thresholdCertainty(analysisOf(VALIDATION), 1, 5)!;
+    expect(certainty.suggested?.verdict).toBe('cannot-tell');
+    // A cut that loses on every resample is not announced as a loss either.
+    const losing: [number, number][] = Array.from({ length: 200 }, (_, i) => [
+      i % 2 === 0 ? 0.3 : 0.7,
+      i % 2 === 0 ? 0 : 1,
+    ]);
+    const lost = thresholdCertainty(analysisOf(losing), 1, 5)!;
+    expect(lost.theoretical!.high).toBeLessThan(0);
+    expect(lost.theoretical!.verdict).toBe('cannot-tell');
+  });
+
+  it('gives the theoretical cut no interval to lean on when both costs are zero', () => {
+    expect(thresholdCertainty(analysisOf(separated(60)), 0, 0)?.theoretical).toBeNull();
+  });
+
+  it('refuses where the suggestion refuses: no validation, or one class in it', () => {
+    expect(thresholdCertainty(analysisOf([]), 1, 5)).toBeNull();
+    const oneClass: [number, number][] = [
+      [0.2, 0],
+      [0.7, 0],
+    ];
+    expect(thresholdCertainty(analysisOf(oneClass), 1, 5)).toBeNull();
+  });
+
+  it('resamples less on a large validation, and says how many times', () => {
+    const certainty = thresholdCertainty(analysisOf(separated(8000)), 1, 5)!;
+    expect(certainty.resamples).toBe(50);
   });
 });

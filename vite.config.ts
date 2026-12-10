@@ -604,6 +604,8 @@ export default defineConfig({
       // same conditions. Three floors go up by one.
       // Measured 10/12/2026 on 1,528 tests (V78): 74.21 / 66.19 / 66.23 / 75.32.
       // The four floors go up by one.
+      // Measured 10/12/2026 on 1,541 tests (V79): 74.74 / 66.56 / 67.00 / 75.80.
+      // No floor moves: none of the four crosses a whole point with a margin.
       thresholds: { statements: 74, branches: 66, functions: 66, lines: 75 },
     },
   },

@@ -289,6 +289,44 @@ choice. A threshold picked on the test set would be fitted to it, and its
 metrics would stop being a measurement. When a run has no validation split
 holding both classes, no threshold is suggested and the panel says why.
 
+### How sure a suggestion is
+
+**A threshold picked on a hundred rows is a draw.** Resample the validation
+rows and pick again: over 20 seeds, the threshold suggested moved across a
+range 0.27 to 0.36 wide on titanic (133 validation rows) and 0.40 to 0.47 wide
+on fraud (96 rows, 8 of them frauds). The panel shows that range beside the
+suggestion.
+
+**The costs imply a threshold of their own.** If a missed case costs five times
+a false alarm, flagging a row once its probability reaches 1 / (1 + 5) minimises
+the expected cost, as far as the probabilities are calibrated. Nothing is picked
+on any row. Measured on the test rows of the three binary demos, for three
+pairs of costs, this threshold cost as little as the one picked on validation,
+or less, in 8 cases of 9: 104.1 against 110.3 on titanic, 12.2 against 14.3 on
+fraud. The panel offers both, and the calibration curve beside them says how
+far the second can be trusted.
+
+**Each one says what the validation rows can tell.** The panel estimates what
+a threshold saves against the model's own answer, per 100 rows, with the
+interval that 90 % of resampled validations give. For the threshold picked on
+validation the saving is read on the rows left out of each resample, since a
+saving read on the rows that chose it is optimistic. Then one of two verdicts:
+
+- **the validation says it pays**, when the whole interval is a saving. Over
+  the 360 verdicts of the measure, 12 said so, and the 12 thresholds cost less
+  on the test rows;
+- **it cannot tell**, with the number of rows that could not. That is the
+  usual answer on a few dozen rows, and it is the honest one.
+
+There is no third verdict. An interval wholly on the losing side was wrong 7
+times in 9 on the fraud demo, so it is not announced as a loss. And no
+resampled rule replaced the suggestion: the median of resampled thresholds and
+the middle of the flat part of the cost curve cost the same on test.
+
+The table under the suggestions still measures the threshold you set on the
+test split. That is the figure to read; the lines above say how much to expect
+of it beforehand.
+
 ### The threshold decides scored files
 
 On a binary model, the threshold you set **decides every scored file and

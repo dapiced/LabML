@@ -61,6 +61,12 @@ un fichier scoré montrent la couverture observée sur ce fichier, et un seuil
 appliqué à un lot est chiffré contre la réponse du modèle. Un chiffre visé est
 toujours affiché avec le chiffre mesuré.
 
+Un choix fait sur peu de lignes reçoit le même traitement. Le seuil suggéré
+pour vos coûts est choisi sur la validation, et rééchantillonner ces lignes le
+déplace d'un tiers de l'échelle sur les démos. Le panneau montre donc où il
+tombe, ce que les lignes de validation peuvent dire de son économie, et à côté
+le seuil que les coûts seuls impliquent, qui n'est choisi sur aucune ligne.
+
 ## Pourquoi la graine 42, partout
 
 Tout ce qui tire au hasard dans LabML — le découpage, l'initialisation, les
