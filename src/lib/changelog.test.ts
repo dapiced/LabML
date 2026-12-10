@@ -7,6 +7,7 @@ import {
   syncLockVersion,
   syncPackageVersion,
 } from '../../scripts/changelog.mjs';
+import { PLAN_FILES, readPlan } from '../../scripts/plan.mjs';
 
 /**
  * V41 — the CHANGELOG is extracted from `PLAN.md`, never written by hand, on
@@ -197,7 +198,8 @@ describe('syncLockVersion', () => {
 });
 
 describe('the committed CHANGELOG', () => {
-  const plan = readFileSync('PLAN.md', 'utf8');
+  // V81: the closed chapters moved to an archive; the log is both files.
+  const plan = readPlan();
   const waves = extractWaves(plan);
 
   it('exists', () => {
@@ -219,6 +221,25 @@ describe('the committed CHANGELOG', () => {
       expect(wave.title, `V${wave.version} has no title`).not.toBe('');
       expect(wave.summary, `V${wave.version} has no summary`).not.toBe('');
     }
+  });
+
+  /**
+   * V81: a wave row lives in one file only. A row copied instead of moved
+   * would appear twice in the changelog, and a row dropped by the move would
+   * vanish from it; the first is caught here, the second by the comparison
+   * above, which was made byte for byte when the chapters were archived.
+   */
+  it('finds each wave in exactly one of the two files, the archive read first', () => {
+    expect(PLAN_FILES).toEqual(['docs/PLAN-archive.md', 'PLAN.md']);
+    const perFile = PLAN_FILES.map((path) =>
+      extractWaves(readFileSync(path, 'utf8')).map((wave) => wave.version),
+    );
+    const all = perFile.flat();
+    expect(new Set(all).size).toBe(all.length);
+    expect(all).toHaveLength(waves.length);
+    // The closed caps are in the archive, the cap in progress in the plan.
+    expect(perFile[0]).toContain('7');
+    expect(perFile[1]).toContain(waves[0].version);
   });
 
   it('is the version package.json declares', () => {

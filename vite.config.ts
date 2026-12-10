@@ -608,7 +608,11 @@ export default defineConfig({
       // No floor moves: none of the four crosses a whole point with a margin.
       // Measured 10/12/2026 on 1,552 tests (V80): 75.16 / 66.90 / 67.43 / 76.30.
       // Functions and lines go up by one. Statements stay: 0.16 over is no margin.
-      thresholds: { statements: 74, branches: 66, functions: 67, lines: 76 },
+      // Measured 10/12/2026 on 1,607 tests (V81): 78.03 / 69.39 / 69.58 / 79.29.
+      // The worker's handlers ran nothing under test and now run at 91 %, which
+      // is where the three points come from. Statements go up by three, branches
+      // by three, functions and lines by two: 0.29 over 79 is no margin.
+      thresholds: { statements: 77, branches: 69, functions: 69, lines: 78 },
     },
   },
 });

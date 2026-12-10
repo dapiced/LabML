@@ -2,6 +2,8 @@ import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { parse } from 'yaml';
+import { compareVersions, pinnedVersion, verdict } from '../../scripts/check-xlsx.mjs';
+import { readPlan } from '../../scripts/plan.mjs';
 
 function read(path: string): string {
   return readFileSync(path, 'utf8');
@@ -284,6 +286,68 @@ describe('model fingerprints (V56)', () => {
 });
 
 /**
+ * V81: `xlsx` is the one dependency Dependabot cannot watch, because SheetJS
+ * publishes on its own host and not on the npm registry. Three things keep
+ * that from being a blind spot: the pin is an exact tarball, the lockfile
+ * holds its fingerprint, and a weekly job says when the publisher moved.
+ */
+describe('the xlsx tarball (V81)', () => {
+  it('is pinned to an exact version on the publisher host, the same in the lockfile', () => {
+    const specifier = JSON.parse(read('package.json')).dependencies.xlsx as string;
+    const version = pinnedVersion(specifier);
+    const locked = JSON.parse(read('package-lock.json')).packages['node_modules/xlsx'];
+    expect(locked.version).toBe(version);
+    expect(locked.resolved).toBe(specifier);
+    // npm refuses an archive whose bytes do not hash to this.
+    expect(locked.integrity).toMatch(/^sha512-[A-Za-z0-9+/]{86}==$/);
+  });
+
+  it('refuses a pin it cannot read rather than guessing a version', () => {
+    expect(() => pinnedVersion('^0.18.5')).toThrow(/xlsx-pin-unreadable/);
+    expect(() => pinnedVersion(undefined)).toThrow(/xlsx-pin-unreadable/);
+    // The folder and the file must name the same version.
+    expect(() => pinnedVersion('https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.2.tgz')).toThrow(
+      /xlsx-pin-unreadable/,
+    );
+  });
+
+  it('compares versions as numbers, not as text', () => {
+    expect(compareVersions('0.20.3', '0.20.3')).toBe(0);
+    expect(compareVersions('0.20.9', '0.20.10')).toBeLessThan(0);
+    expect(compareVersions('1.0.0', '0.99.99')).toBeGreaterThan(0);
+    expect(() => compareVersions('0.20', '0.20.3')).toThrow(/xlsx-version-unreadable/);
+    expect(() => compareVersions('0.20.x', '0.20.3')).toThrow(/xlsx-version-unreadable/);
+  });
+
+  it('passes when up to date and fails, with what to do, in either other case', () => {
+    expect(verdict('0.20.3', '0.20.3')).toEqual({
+      ok: true,
+      message: 'xlsx 0.20.3 is the latest published.',
+    });
+    const behind = verdict('0.20.3', '0.21.0');
+    expect(behind.ok).toBe(false);
+    expect(behind.message).toContain('xlsx 0.21.0 is published, 0.20.3 is pinned');
+    const ahead = verdict('0.21.0', '0.20.3');
+    expect(ahead.ok).toBe(false);
+    expect(ahead.message).toContain('check both');
+  });
+
+  it('is watched every week by a job that can only read, outside the main CI', () => {
+    const watch = readYaml('.github/workflows/xlsx-watch.yml');
+    expect(watch.on).toEqual({ schedule: [{ cron: '41 9 * * 1' }], workflow_dispatch: null });
+    expect(watch.permissions).toEqual({ contents: 'read' });
+    const steps = watch.jobs.check.steps as { run?: string; uses?: string }[];
+    expect(steps.at(-1)?.run).toBe('node scripts/check-xlsx.mjs');
+    // Every action is pinned to a commit, as in ci.yml.
+    for (const step of steps.filter((s) => s.uses)) {
+      expect(step.uses).toMatch(/@[0-9a-f]{40}$/);
+    }
+    // A pull request must not turn red because a third party published.
+    expect(read('.github/workflows/ci.yml')).not.toContain('check-xlsx');
+  });
+});
+
+/**
  * V56 — the README quoted 924 unit tests while a comment elsewhere said 898.
  * Counting `it(` would be wrong (an `it.each` is many tests), so this does not
  * count: it requires the README and the engineering log to state the same
@@ -291,7 +355,7 @@ describe('model fingerprints (V56)', () => {
  */
 describe('the test counts the README quotes (V56)', () => {
   it('match the engineering log', () => {
-    const plan = read('PLAN.md');
+    const plan = readPlan();
     const recorded = [...plan.matchAll(/(\d+)\s+unit\s+tests,\s+(\d+)\s+e2e/g)].map((m) => ({
       unit: Number(m[1]),
       e2e: Number(m[2]),

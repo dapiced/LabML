@@ -1,10 +1,14 @@
 # Changelog
 
-Generated from the roadmap tables in `PLAN.md` by `npm run changelog` — not edited by
-hand: a unit test fails when this file and the plan disagree, in either direction. One
-entry per wave, newest first; the first six waves (V1–V6, the MVP) predate the tables and
-are recorded in PLAN.md §B and §J. Each entry carries the opening sentence of its row and
-the reason the wave was built.
+Generated from the roadmap tables in `PLAN.md` and `docs/PLAN-archive.md` by
+`npm run changelog` — not edited by hand: a unit test fails when this file and the plan
+disagree, in either direction. One entry per wave, newest first; the first six waves
+(V1–V6, the MVP) predate the tables and are recorded in the archive, §B and §J. Each
+entry carries the opening sentence of its row and the reason the wave was built.
+
+## V81 — Tooling: what was left
+
+The rest of G9, a wave with nothing to see in the interface, like V72.
 
 ## V80 — SQL over the table the Data Studio holds
 
