@@ -1296,7 +1296,8 @@
       "duplicates_other": "{{count}} duplicated keys on the joined file (first occurrence wins).",
       "unused_one": "{{count}} row of the joined file matched nothing.",
       "unused_other": "{{count}} rows of the joined file matched nothing.",
-      "note": "Left join: every original row survives; unmatched rows keep empty new columns. Orphans caused by messy keys (case, spaces) are a cleaning finding — merge the variants in the recipe below."
+      "note": "Left join: every original row survives; unmatched rows keep empty new columns. Orphans caused by messy keys (case, spaces) are a cleaning finding — merge the variants in the recipe below.",
+      "refused": "This file could not be joined ({{detail}}). The dataset on screen is unchanged."
     },
     "score": {
       "before": "Before",
@@ -1534,7 +1535,8 @@
       "ceiling": "noise ceiling {{ceiling}}",
       "noiseCount_one": "{{count}} column has a PSI of 0.1 or above that the size of the two files explains: it is not counted as a drift.",
       "noiseCount_other": "{{count}} columns have a PSI of 0.1 or above that the size of the two files explains: they are not counted as drifts.",
-      "note": "PSI (Population Stability Index) measures how much a column’s distribution moved, over bins built from the reference. The usual reading (under 0.1 stable, 0.1 to 0.25 moderate, above 0.25 strong) is applied only to a PSI above its noise ceiling: the value it stays under, 95 reports in 100, when the two files are two draws of the same data at these sizes. Without that ceiling a small file reads as a drift: two halves of one 120-row file « drifted » in every report."
+      "note": "PSI (Population Stability Index) measures how much a column’s distribution moved, over bins built from the reference. The usual reading (under 0.1 stable, 0.1 to 0.25 moderate, above 0.25 strong) is applied only to a PSI above its noise ceiling: the value it stays under, 95 reports in 100, when the two files are two draws of the same data at these sizes. Without that ceiling a small file reads as a drift: two halves of one 120-row file « drifted » in every report.",
+      "refused": "This file could not be compared ({{detail}}). The dataset on screen is unchanged."
     },
     "privacy": {
       "title": "Nothing leaves your browser",

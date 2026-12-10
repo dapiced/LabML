@@ -110,6 +110,31 @@ test('drift check compares a new batch against the loaded reference', async ({ p
   await expect(productRow).toContainText('Matcha');
 });
 
+test('a second file that cannot be read is refused in its panel, the dataset stays', async ({
+  page,
+}) => {
+  await page.goto('/data');
+  await page.getByRole('button', { name: /cafe-sales\.csv/ }).click();
+  await expect(page.getByText('118 rows · 8 columns')).toBeVisible();
+
+  // A header and no row: the reader refuses it by name.
+  const empty = { name: 'empty.csv', mimeType: 'text/csv', buffer: Buffer.from('a,b\n') };
+  await page.getByTestId('drift').locator('input[type=file]').setInputFiles(empty);
+  await expect(page.getByTestId('drift-error')).toContainText('empty');
+  await page.getByTestId('join').locator('input[type=file]').setInputFiles(empty);
+  await expect(page.getByTestId('join-error')).toContainText('empty');
+
+  // The page did not go to its error: the dataset and its report are still there.
+  await expect(page.getByTestId('data-error')).toHaveCount(0);
+  await expect(page.getByText('118 rows · 8 columns')).toBeVisible();
+  await expect(page.getByTestId('quality-score')).toHaveCount(2);
+
+  // And the panel works again with a file that reads.
+  await page.getByTestId('drift-demo').click();
+  await expect(page.getByTestId('drift-result')).toBeVisible();
+  await expect(page.getByTestId('drift-error')).toHaveCount(0);
+});
+
 test('a catalog joins the dataset and the recipe drops multivariate anomalies', async ({
   page,
 }) => {

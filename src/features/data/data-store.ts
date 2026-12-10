@@ -66,6 +66,8 @@ interface DataState {
   driftStatus: 'idle' | 'parsing' | 'done';
   driftReport: DriftReport | null;
   compareMeta: DatasetMeta | null;
+  /** Why the last drift batch was refused. The dataset on screen is untouched. */
+  driftError: string | null;
   /** V63: the loaded file read against a contract. `refused`: the text was not a contract. */
   contractStatus: 'idle' | 'checking' | 'done' | 'refused';
   contractCheck: ContractCheck | null;
@@ -77,6 +79,8 @@ interface DataState {
   /** Second file parsed and waiting for a key: name, rows, candidate keys. */
   joinCandidate: { name: string; rows: number; candidates: string[] } | null;
   joinStats: JoinStats | null;
+  /** Why the last file to join was refused. The dataset on screen is untouched. */
+  joinError: string | null;
   loadJoinFile: (file: File) => void;
   loadJoinDemo: (fileName: string) => void;
   applyJoin: (key: string) => void;
@@ -130,9 +134,11 @@ const initialData = {
   driftStatus: 'idle' as const,
   driftReport: null,
   compareMeta: null,
+  driftError: null,
   joinStatus: 'idle' as const,
   joinCandidate: null,
   joinStats: null,
+  joinError: null,
   contractStatus: 'idle' as const,
   contractCheck: null,
   contractInfo: null,
@@ -195,6 +201,14 @@ export const useDataStore = create<DataState>((set, get) => {
           set({ contractStatus: 'refused', contractCheck: null });
         } else if (message.kind === 'drift') {
           set({ driftStatus: 'done', driftReport: message.payload, compareMeta: message.meta });
+        } else if (message.kind === 'secondary-error') {
+          // Refused in the panel that asked. The page status does not move:
+          // the loaded dataset, its recipe and its report all stay.
+          if (message.purpose === 'drift') {
+            set({ driftStatus: 'idle', driftError: message.message });
+          } else {
+            set({ joinStatus: 'idle', joinCandidate: null, joinError: message.message });
+          }
         } else if (message.kind === 'join-ready') {
           set({
             joinStatus: 'ready',
@@ -298,13 +312,13 @@ export const useDataStore = create<DataState>((set, get) => {
 
     loadJoinFile(file) {
       if (get().status !== 'ready') return;
-      set({ joinStatus: 'parsing', joinCandidate: null, joinStats: null });
+      set({ joinStatus: 'parsing', joinCandidate: null, joinStats: null, joinError: null });
       send({ kind: 'parse-join-file', file });
     },
 
     loadJoinDemo(fileName) {
       if (get().status !== 'ready') return;
-      set({ joinStatus: 'parsing', joinCandidate: null, joinStats: null });
+      set({ joinStatus: 'parsing', joinCandidate: null, joinStats: null, joinError: null });
       send({ kind: 'parse-join-url', url: `/datasets/${fileName}`, name: fileName });
     },
 
@@ -320,8 +334,10 @@ export const useDataStore = create<DataState>((set, get) => {
         driftStatus: 'parsing',
         driftReport: null,
         compareMeta: null,
+        driftError: null,
         joinStatus: 'idle',
         joinCandidate: null,
+        joinError: null,
       });
       send({ kind: 'parse-compare-file', file });
     },
@@ -332,8 +348,10 @@ export const useDataStore = create<DataState>((set, get) => {
         driftStatus: 'parsing',
         driftReport: null,
         compareMeta: null,
+        driftError: null,
         joinStatus: 'idle',
         joinCandidate: null,
+        joinError: null,
       });
       send({ kind: 'parse-compare-url', url: `/datasets/${fileName}`, name: fileName });
     },

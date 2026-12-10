@@ -56,6 +56,12 @@ export type DataWorkerResponse =
       columns: number;
     }
   | { kind: 'drift'; meta: DatasetMeta; payload: DriftReport }
+  /**
+   * A second file that could not be read or joined. It is its own answer: the
+   * generic `error` replaces the whole page, and a bad drift batch must not
+   * cost the dataset that was loaded, nor the recipe set on it.
+   */
+  | { kind: 'secondary-error'; purpose: 'drift' | 'join'; message: string }
   // The second file is parsed; the UI can now offer the candidate keys.
   | { kind: 'join-ready'; name: string; rows: number; candidates: string[] }
   // The merge happened: the joined data IS the dataset now.

@@ -106,3 +106,65 @@ describe('the table handed to the SQL console (V80)', () => {
     expect(useDataStore.getState().tableVersion).toBeGreaterThan(first);
   });
 });
+
+/**
+ * A second file that fails is refused in its own panel. The generic `error`
+ * replaces the whole page: a bad drift batch used to cost the dataset that was
+ * loaded, and « restart » the recipe set on it.
+ */
+describe('a second file that cannot be read', () => {
+  function loaded() {
+    useDataStore.getState().loadDemo('cafe-sales.csv');
+    worker().answer(parsed);
+    worker().answer(applied);
+    useDataStore.getState().setOptions({ dropDuplicates: false });
+    worker().answer(applied);
+  }
+
+  it('refuses a drift batch without touching the dataset or the recipe', () => {
+    loaded();
+    useDataStore.getState().loadCompareDemo('empty.csv');
+    expect(useDataStore.getState().driftStatus).toBe('parsing');
+    worker().answer({ kind: 'secondary-error', purpose: 'drift', message: 'empty' });
+
+    const state = useDataStore.getState();
+    expect(state.status).toBe('ready');
+    expect(state.meta?.name).toBe('cafe-sales.csv');
+    expect(state.options.dropDuplicates).toBe(false);
+    expect(state.driftStatus).toBe('idle');
+    expect(state.driftError).toBe('empty');
+    expect(state.error).toBeNull();
+  });
+
+  it('refuses a file to join the same way, and offers no key', () => {
+    loaded();
+    useDataStore.getState().loadJoinDemo('empty.csv');
+    worker().answer({ kind: 'secondary-error', purpose: 'join', message: 'too-large:9:9' });
+
+    const state = useDataStore.getState();
+    expect(state.status).toBe('ready');
+    expect(state.joinStatus).toBe('idle');
+    expect(state.joinCandidate).toBeNull();
+    expect(state.joinError).toBe('too-large:9:9');
+  });
+
+  it('forgets the refusal as soon as another file is tried', () => {
+    loaded();
+    useDataStore.getState().loadCompareDemo('empty.csv');
+    worker().answer({ kind: 'secondary-error', purpose: 'drift', message: 'empty' });
+    useDataStore.getState().loadJoinDemo('empty.csv');
+    worker().answer({ kind: 'secondary-error', purpose: 'join', message: 'empty' });
+
+    useDataStore.getState().loadCompareDemo('cafe-sales-june.csv');
+    expect(useDataStore.getState().driftError).toBeNull();
+    expect(useDataStore.getState().joinError).toBeNull();
+    useDataStore.getState().loadJoinDemo('cafe-products.csv');
+    expect(useDataStore.getState().joinError).toBeNull();
+  });
+
+  it('still takes the page to its error for the main file', () => {
+    useDataStore.getState().loadDemo('cafe-sales.csv');
+    worker().answer({ kind: 'error', message: 'empty' });
+    expect(useDataStore.getState().status).toBe('error');
+  });
+});

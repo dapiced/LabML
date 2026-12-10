@@ -87,16 +87,25 @@ export const scoreBatchFile: Handler<'score-batch-file'> = (request, state, post
     request.decisionRule,
   );
 
-export const scoreBatchUrl: Handler<'score-batch-url'> = async (request, state, post) =>
-  scoreWithRun(
+export const scoreBatchUrl: Handler<'score-batch-url'> = async (request, state, post) => {
+  // The fetch fails like the file would: in the panel, not on the whole lab.
+  let text: string;
+  try {
+    text = await fetchText(request.url);
+  } catch (error) {
+    post({ kind: 'batch-error', message: messageOf(error) });
+    return;
+  }
+  await scoreWithRun(
     state,
     post,
-    await fetchText(request.url),
+    text,
     request.name,
     request.model,
     request.decisionPolicy,
     request.decisionRule,
   );
+};
 
 /**
  * V65: the last scored file as an identifier and a prediction. The measured
@@ -213,5 +222,13 @@ async function scoreWithImported(
 export const scoreImportedFile: Handler<'score-imported-file'> = (request, state, post) =>
   scoreWithImported(state, post, request.file, request.file.name);
 
-export const scoreImportedUrl: Handler<'score-imported-url'> = async (request, state, post) =>
-  scoreWithImported(state, post, await fetchText(request.url), request.name);
+export const scoreImportedUrl: Handler<'score-imported-url'> = async (request, state, post) => {
+  let text: string;
+  try {
+    text = await fetchText(request.url);
+  } catch (error) {
+    post({ kind: 'import-error', message: messageOf(error) });
+    return;
+  }
+  await scoreWithImported(state, post, text, request.name);
+};

@@ -161,92 +161,110 @@ function cleanedCsv(): string {
   return Papa.unparse({ fields: cleanedHeader, data: rows }, { newline: '\n' });
 }
 
+/** The requests about a second file, and the panel each one answers to. */
+const SECONDARY: Partial<Record<DataWorkerRequest['kind'], 'drift' | 'join'>> = {
+  'parse-compare-file': 'drift',
+  'parse-compare-url': 'drift',
+  'parse-join-file': 'join',
+  'parse-join-url': 'join',
+  'apply-join': 'join',
+};
+
 self.onmessage = async (event: MessageEvent<DataWorkerRequest>) => {
   const request = event.data;
   try {
-    if (request.kind === 'parse-file') {
-      await loadMain(request.file, request.file.name, request.file.size);
-    } else if (request.kind === 'parse-compare-file') {
-      await loadCompare(request.file, request.file.name, request.file.size, 'drift');
-    } else if (request.kind === 'parse-compare-url') {
-      const text = await fetchText(request.url);
-      await loadCompare(text, request.name, text.length, 'drift');
-    } else if (request.kind === 'parse-join-file') {
-      await loadCompare(request.file, request.file.name, request.file.size, 'join');
-    } else if (request.kind === 'parse-join-url') {
-      const text = await fetchText(request.url);
-      await loadCompare(text, request.name, text.length, 'join');
-    } else if (request.kind === 'apply-join') {
-      if (header.length === 0 || compareHeader.length === 0 || !joinPending) {
-        throw new Error('no-join');
-      }
-      const result = joinDatasets(
-        header,
-        columns,
-        compareHeader,
-        compareColumns,
-        request.key,
-        joinName,
-      );
-      header = result.header;
-      columns = result.columns;
-      cleanedHeader = header;
-      cleanedColumns = columns;
-      resetCompare();
-      post({ kind: 'joined', stats: result.stats, payload: mainPayload() });
-    } else if (request.kind === 'parse-url') {
-      const text = await fetchText(request.url);
-      await loadMain(text, request.name, text.length);
-    } else if (request.kind === 'apply') {
-      if (header.length === 0) throw new Error('no-data');
-      const options = { ...DEFAULT_RECIPE, ...request.options };
-      const result = applyRecipe(header, columns, options, request.fitted, sourceName);
-      cleanedHeader = result.header;
-      cleanedColumns = result.columns;
-      post({
-        kind: 'applied',
-        payload: {
-          report: buildQualityReport(result.header, result.columns),
-          preview: previewOf(result.header, result.columns),
-          stats: result.stats,
-          fitted: result.fitted,
-        },
-      });
-    } else if (request.kind === 'export-contract') {
-      if (header.length === 0) throw new Error('no-data');
-      const base = sourceName.replace(/\.(csv|tsv|txt|xlsx|xls)$/i, '');
-      post({
-        kind: 'contract',
-        name: `${base}.contract.json`,
-        // The file as it was read, before the recipe: what a new export looks like.
-        content: JSON.stringify(buildContract(header, columns, sourceName), null, 2),
-      });
-    } else if (request.kind === 'check-contract') {
-      if (header.length === 0) throw new Error('no-data');
-      const contract = parseContract(request.text);
-      if (!contract) {
-        post({ kind: 'contract-refused' });
-      } else {
-        post({
-          kind: 'contract-checked',
-          source: contract.source,
-          createdAt: contract.createdAt,
-          payload: checkContract(contract, header, columns),
-        });
-      }
-    } else if (request.kind === 'export-csv') {
-      if (header.length === 0) throw new Error('no-data');
-      const base = sourceName.replace(/\.(csv|tsv|txt|xlsx|xls)$/i, '');
-      post({
-        kind: 'csv',
-        purpose: request.purpose,
-        name: `${base}-clean.csv`,
-        content: cleanedCsv(),
-        rows: cleanedColumns[0]?.length ?? 0,
-        columns: cleanedHeader.length,
-      });
-    }
+    await handle(request);
   } catch (error) {
-    post({ kind: 'error', message: error instanceof Error ? error.message : String(error) });
+    const message = error instanceof Error ? error.message : String(error);
+    const purpose = SECONDARY[request.kind];
+    // A second file that fails is refused where it was asked for: the main
+    // dataset is untouched in this worker, and stays on screen.
+    if (purpose !== undefined) post({ kind: 'secondary-error', purpose, message });
+    else post({ kind: 'error', message });
   }
 };
+
+async function handle(request: DataWorkerRequest): Promise<void> {
+  if (request.kind === 'parse-file') {
+    await loadMain(request.file, request.file.name, request.file.size);
+  } else if (request.kind === 'parse-compare-file') {
+    await loadCompare(request.file, request.file.name, request.file.size, 'drift');
+  } else if (request.kind === 'parse-compare-url') {
+    const text = await fetchText(request.url);
+    await loadCompare(text, request.name, text.length, 'drift');
+  } else if (request.kind === 'parse-join-file') {
+    await loadCompare(request.file, request.file.name, request.file.size, 'join');
+  } else if (request.kind === 'parse-join-url') {
+    const text = await fetchText(request.url);
+    await loadCompare(text, request.name, text.length, 'join');
+  } else if (request.kind === 'apply-join') {
+    if (header.length === 0 || compareHeader.length === 0 || !joinPending) {
+      throw new Error('no-join');
+    }
+    const result = joinDatasets(
+      header,
+      columns,
+      compareHeader,
+      compareColumns,
+      request.key,
+      joinName,
+    );
+    header = result.header;
+    columns = result.columns;
+    cleanedHeader = header;
+    cleanedColumns = columns;
+    resetCompare();
+    post({ kind: 'joined', stats: result.stats, payload: mainPayload() });
+  } else if (request.kind === 'parse-url') {
+    const text = await fetchText(request.url);
+    await loadMain(text, request.name, text.length);
+  } else if (request.kind === 'apply') {
+    if (header.length === 0) throw new Error('no-data');
+    const options = { ...DEFAULT_RECIPE, ...request.options };
+    const result = applyRecipe(header, columns, options, request.fitted, sourceName);
+    cleanedHeader = result.header;
+    cleanedColumns = result.columns;
+    post({
+      kind: 'applied',
+      payload: {
+        report: buildQualityReport(result.header, result.columns),
+        preview: previewOf(result.header, result.columns),
+        stats: result.stats,
+        fitted: result.fitted,
+      },
+    });
+  } else if (request.kind === 'export-contract') {
+    if (header.length === 0) throw new Error('no-data');
+    const base = sourceName.replace(/\.(csv|tsv|txt|xlsx|xls)$/i, '');
+    post({
+      kind: 'contract',
+      name: `${base}.contract.json`,
+      // The file as it was read, before the recipe: what a new export looks like.
+      content: JSON.stringify(buildContract(header, columns, sourceName), null, 2),
+    });
+  } else if (request.kind === 'check-contract') {
+    if (header.length === 0) throw new Error('no-data');
+    const contract = parseContract(request.text);
+    if (!contract) {
+      post({ kind: 'contract-refused' });
+    } else {
+      post({
+        kind: 'contract-checked',
+        source: contract.source,
+        createdAt: contract.createdAt,
+        payload: checkContract(contract, header, columns),
+      });
+    }
+  } else if (request.kind === 'export-csv') {
+    if (header.length === 0) throw new Error('no-data');
+    const base = sourceName.replace(/\.(csv|tsv|txt|xlsx|xls)$/i, '');
+    post({
+      kind: 'csv',
+      purpose: request.purpose,
+      name: `${base}-clean.csv`,
+      content: cleanedCsv(),
+      rows: cleanedColumns[0]?.length ?? 0,
+      columns: cleanedHeader.length,
+    });
+  }
+}

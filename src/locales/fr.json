@@ -1296,7 +1296,8 @@
       "duplicates_other": "{{count}} clés en double dans le fichier joint (la première occurrence gagne).",
       "unused_one": "{{count}} ligne du fichier joint n’a rien apparié.",
       "unused_other": "{{count}} lignes du fichier joint n’ont rien apparié.",
-      "note": "Jointure gauche : chaque ligne d’origine survit ; les lignes sans correspondance gardent leurs nouvelles colonnes vides. Les orphelines dues aux clés sales (casse, espaces) sont un constat de nettoyage — fusionnez les variantes dans la recette ci-dessous."
+      "note": "Jointure gauche : chaque ligne d’origine survit ; les lignes sans correspondance gardent leurs nouvelles colonnes vides. Les orphelines dues aux clés sales (casse, espaces) sont un constat de nettoyage — fusionnez les variantes dans la recette ci-dessous.",
+      "refused": "Ce fichier n'a pas pu être joint ({{detail}}). Le jeu de données à l'écran est inchangé."
     },
     "score": {
       "before": "Avant",
@@ -1534,7 +1535,8 @@
       "ceiling": "plafond de bruit {{ceiling}}",
       "noiseCount_one": "{{count}} colonne a un PSI de 0,1 ou plus que la taille des deux fichiers explique : elle n’est pas comptée comme une dérive.",
       "noiseCount_other": "{{count}} colonnes ont un PSI de 0,1 ou plus que la taille des deux fichiers explique : elles ne sont pas comptées comme des dérives.",
-      "note": "Le PSI (Population Stability Index) mesure le déplacement de la distribution d’une colonne, sur des intervalles construits depuis la référence. La lecture habituelle (sous 0,1 stable, de 0,1 à 0,25 modéré, au-delà de 0,25 fort) ne s’applique qu’à un PSI qui dépasse son plafond de bruit : la valeur sous laquelle il reste, 95 rapports sur 100, quand les deux fichiers sont deux tirages des mêmes données à ces tailles. Sans ce plafond, un petit fichier se lit comme une dérive : deux moitiés d’un même fichier de 120 lignes « dérivaient » dans tous les rapports."
+      "note": "Le PSI (Population Stability Index) mesure le déplacement de la distribution d’une colonne, sur des intervalles construits depuis la référence. La lecture habituelle (sous 0,1 stable, de 0,1 à 0,25 modéré, au-delà de 0,25 fort) ne s’applique qu’à un PSI qui dépasse son plafond de bruit : la valeur sous laquelle il reste, 95 rapports sur 100, quand les deux fichiers sont deux tirages des mêmes données à ces tailles. Sans ce plafond, un petit fichier se lit comme une dérive : deux moitiés d’un même fichier de 120 lignes « dérivaient » dans tous les rapports.",
+      "refused": "Ce fichier n'a pas pu être comparé ({{detail}}). Le jeu de données à l'écran est inchangé."
     },
     "privacy": {
       "title": "Rien ne quitte votre navigateur",
