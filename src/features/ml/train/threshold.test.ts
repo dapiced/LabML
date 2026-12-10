@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  NO_ALARM_CUT,
   bestThresholdByCost,
   calibrationCurve,
   prCurve,
@@ -81,6 +82,25 @@ describe('bestThresholdByCost', () => {
     expect(best.threshold).toBe(1);
     expect([best.tp, best.fp]).toEqual([0, 0]);
     expect(best.cost).toBe(1);
+  });
+
+  it('names « predict nothing », whose threshold of 1 is not a cut to reapply (V83)', () => {
+    // Two negatives the model is certain of: at a cut of 1 they are both
+    // flagged and the positive still missed (cost 201); flagging nothing only
+    // misses that case (cost 1).
+    const y = [0, 0, 1];
+    const p = [1, 1, 0.1];
+    const best = bestThresholdByCost(y, p, 100, 1);
+    expect(best.noAlarm).toBe(true);
+    expect(best.cost).toBe(1);
+    expect(best.threshold).toBe(1);
+    expect(thresholdMetrics(y, p, best.threshold, 100, 1).cost).toBe(201);
+    expect(thresholdMetrics(y, p, NO_ALARM_CUT, 100, 1).cost).toBe(1);
+    // A real cut is not a « no alarm », even at exactly 1.
+    expect(bestThresholdByCost([1, 1, 0], [1, 1, 0.4], 5, 1)).toMatchObject({
+      noAlarm: false,
+      threshold: 1,
+    });
   });
 });
 

@@ -591,7 +591,11 @@
         "theoryNote": "This threshold is picked on no row: it follows from the two costs, and is right only as far as the probabilities are calibrated, which the calibration curve shows.",
         "theoryNoValidation": "No validation split holding both classes: what this threshold saves cannot be estimated before the test table below.",
         "certaintyMethod_one": "Estimates: {{resamples, number}} resamples of {{count, number}} validation row; the threshold picked on validation is priced on the rows left out of each resample.",
-        "certaintyMethod_other": "Estimates: {{resamples, number}} resamples of {{count, number}} validation rows; the threshold picked on validation is priced on the rows left out of each resample."
+        "certaintyMethod_other": "Estimates: {{resamples, number}} resamples of {{count, number}} validation rows; the threshold picked on validation is priced on the rows left out of each resample.",
+        "noAlarmForCosts": "For these costs, the validation prefers to flag nothing: each alarm would cost more than it saves",
+        "noAlarmNote": "Flagging nothing is not a threshold, so there is no button to apply it: even at 0.99 the slider still flags the rows the model is surest of. It is picked on validation data; the figures below measure the threshold you set on the test set.",
+        "certaintyNoAlarm_one": "On {{count, number}} of {{resamples, number}} resampled validations, flagging nothing was best.",
+        "certaintyNoAlarm_other": "On {{count, number}} of {{resamples, number}} resampled validations, flagging nothing was best."
       },
       "multiclassDecision": {
         "title": "Multiclass decisions",

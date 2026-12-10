@@ -20,6 +20,7 @@
  * multiclass decisions.
  */
 import {
+  NO_ALARM_CUT,
   bestThresholdByCost,
   calibrationCurve,
   prCurve,
@@ -98,19 +99,27 @@ export function analyzeThresholds(
  * test metrics shown beside it stay a measurement. Null is a refusal, not a
  * fallback: with no validation split, or one holding a single class, any cut
  * would have to come from the test pairs, and the panel then offers none.
+ *
+ * V83: « no-alarm » when flagging nothing costs least on validation. It used
+ * to come back as the threshold 1, which flags every row whose probability is
+ * exactly 1: another decision than the one picked (160 cases of 2,940 on the
+ * demos). It is a state the panel says, not a number the slider can reach.
  */
+export type ThresholdSuggestion = number | 'no-alarm' | null;
+
 export function suggestThreshold(
   analysis: ThresholdAnalysis,
   costFp: number,
   costFn: number,
-): number | null {
+): ThresholdSuggestion {
   const pairs = analysis.validationPairs;
   if (!pairs || pairs.length === 0) return null;
   const y = pairs.map(([, label]) => label);
   const positives = y.reduce((a, v) => a + v, 0);
   if (positives === 0 || positives === y.length) return null;
   const p = pairs.map(([proba]) => proba);
-  return bestThresholdByCost(y, p, costFp, costFn).threshold;
+  const best = bestThresholdByCost(y, p, costFp, costFn);
+  return best.noAlarm ? 'no-alarm' : best.threshold;
 }
 
 /**
@@ -154,7 +163,19 @@ export interface ThresholdCertainty {
    * on the rows absent from the resample that picked the cut, because a
    * saving read on the rows that chose it is optimistic.
    */
-  suggested: (CutCertainty & { rangeLow: number; rangeHigh: number }) | null;
+  suggested:
+    | (CutCertainty & {
+        /**
+         * V83: where the cut lands on the resamples that picked one. Null when
+         * every resample preferred to flag nothing.
+         */
+        rangeLow: number | null;
+        rangeHigh: number | null;
+        /** V83: resamples that picked a cut or no alarm, and how many picked no alarm. */
+        pickedResamples: number;
+        noAlarmResamples: number;
+      })
+    | null;
   /** The cut the costs imply: fixed in advance, so its saving is read on every row. */
   theoretical: CutCertainty | null;
 }
@@ -208,6 +229,8 @@ export function thresholdCertainty(
   );
   const random = mulberry32(CERTAINTY_SEED);
   const cuts: number[] = [];
+  let picked = 0;
+  let noAlarm = 0;
   const outOfBag: number[] = [];
   const fixed: number[] = [];
   const inBag = new Uint8Array(n);
@@ -226,8 +249,13 @@ export function thresholdCertainty(
     if (theory !== null) fixed.push(savingOf(by, bp, theory));
     // A resample holding one class has no cut to pick.
     if (drawnPositives === 0 || drawnPositives === n) continue;
-    const cut = bestThresholdByCost(by, bp, costFp, costFn).threshold;
-    cuts.push(cut);
+    const best = bestThresholdByCost(by, bp, costFp, costFn);
+    // V83: « flag nothing » is priced as such out of bag. Its reported
+    // threshold of 1 would flag the left-out rows whose probability is 1.
+    const cut = best.noAlarm ? NO_ALARM_CUT : best.threshold;
+    picked += 1;
+    if (best.noAlarm) noAlarm += 1;
+    else cuts.push(cut);
     const oy: number[] = [];
     const op: number[] = [];
     for (let i = 0; i < n; i++) {
@@ -239,13 +267,15 @@ export function thresholdCertainty(
   }
 
   let suggested: ThresholdCertainty['suggested'] = null;
-  if (cuts.length > 0 && outOfBag.length > 0) {
+  if (picked > 0 && outOfBag.length > 0) {
     const sorted = [...cuts].sort((a, b) => a - b);
     const mean = outOfBag.reduce((a, v) => a + v, 0) / outOfBag.length;
     suggested = {
       ...certaintyOf(outOfBag, mean),
-      rangeLow: percentile(sorted, 0.05),
-      rangeHigh: percentile(sorted, 0.95),
+      rangeLow: sorted.length > 0 ? percentile(sorted, 0.05) : null,
+      rangeHigh: sorted.length > 0 ? percentile(sorted, 0.95) : null,
+      pickedResamples: picked,
+      noAlarmResamples: noAlarm,
     };
   }
   return {

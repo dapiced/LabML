@@ -81,8 +81,10 @@ export function parseDecisionRule(raw: unknown, context: RuleContext): DecisionR
       context.classCount !== 2 ||
       !context.hasProbabilities ||
       !finite(t.threshold) ||
-      t.threshold <= 0 ||
-      t.threshold >= 1 ||
+      // V83: 0 and 1 are cuts the panel can suggest (flag every row, flag
+      // only the rows scored at exactly 1), so the export writes them.
+      t.threshold < 0 ||
+      t.threshold > 1 ||
       !finite(t.costFp) ||
       t.costFp < 0 ||
       !finite(t.costFn) ||

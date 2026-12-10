@@ -314,6 +314,29 @@ describe('V75: the rule in the export (format 6)', () => {
     ).toThrow('bad-manifest');
   });
 
+  // V83: the panel can suggest a cut of exactly 1 (flag only the rows the
+  // model is certain of) or 0 (flag every row). Measured on the binary demos:
+  // 172 suggestions of 2,940 at exactly 1 and 12 at exactly 0, all on
+  // k-nearest neighbours and naive Bayes. The export wrote such a rule and the
+  // import refused it: the lab could not read its own file.
+  it('reads back a cut of exactly 1 or 0, which the panel can suggest', async () => {
+    const arts = await train('label');
+    for (const threshold of [1, 0]) {
+      const rule = { threshold: { threshold, costFp: 5, costFn: 1 } };
+      const here = live(arts, 'naiveBayes', 'label', rule);
+      const there = reimported(arts, 'naiveBayes', 'label', rule);
+      expect(there.threshold, String(threshold)).toEqual(here.threshold);
+      expect(column(there.csv, 'threshold_decision')).toEqual(
+        column(here.csv, 'threshold_decision'),
+      );
+    }
+    // At 0 every row is flagged: the rule is a decision, however blunt.
+    const all = live(arts, 'naiveBayes', 'label', {
+      threshold: { threshold: 0, costFp: 5, costFn: 1 },
+    });
+    expect(all.threshold!.positives).toBe(all.threshold!.rows);
+  });
+
   it('refuses a rule that is not whole, instead of deciding rows on it', async () => {
     const arts = await train('label');
     const current = JSON.parse(serializeModel(arts, 'logistic', META)!);
@@ -323,8 +346,8 @@ describe('V75: the rule in the export (format 6)', () => {
       'threshold',
       [],
       { threshold: null },
-      { threshold: { threshold: 0, costFp: 1, costFn: 1 } },
-      { threshold: { threshold: 1, costFp: 1, costFn: 1 } },
+      { threshold: { threshold: -0.1, costFp: 1, costFn: 1 } },
+      { threshold: { threshold: 1.01, costFp: 1, costFn: 1 } },
       { threshold: { threshold: '0.3', costFp: 1, costFn: 1 } },
       { threshold: { threshold: 0.3, costFp: -1, costFn: 1 } },
       { threshold: { threshold: 0.3, costFp: 1 } },

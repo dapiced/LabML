@@ -207,12 +207,14 @@ that calibrated it and the coverage measured on the test split at export.
 A rule decides rows, so unlike the production reference it is **never set
 aside**: a block that is not a whole rule for this model refuses the file
 (`bad-manifest`). `threshold` needs a binary classifier that gives
-probabilities, a cut strictly between 0 and 1 and two costs that are not
-negative. `conformal` needs a level strictly between 0 and 1, a quantile that
-is not negative (and at most 1 for a classifier, which must give
-probabilities), whole positive row counts and a coverage between 0 and 1. A
-`decisionRule` in a file whose `formatVersion` is below 6 is refused too: no
-such file was written by LabML.
+probabilities, a cut between 0 and 1 and two costs that are not negative. The
+bounds are cuts too, and the panel can suggest them: at 1 only the rows scored
+at exactly 1 are flagged, at 0 every row is. Until V83 the import refused them,
+so an export written at such a cut could not be read back. `conformal` needs a
+level strictly between 0 and 1, a quantile that is not negative (and at most 1
+for a classifier, which must give probabilities), whole positive row counts and
+a coverage between 0 and 1. A `decisionRule` in a file whose `formatVersion` is
+below 6 is refused too: no such file was written by LabML.
 
 When the model carries a threshold, a scored CSV gains `threshold_decision`.
 With a quantile it gains `prediction_set` and `set_size` (classes joined by

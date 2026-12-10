@@ -94,3 +94,36 @@ test('iris: multiclass thresholds read one class against all the others', async 
   await sliders.first().fill('0.99');
   await expect(decision).toContainText('exploratory');
 });
+
+// V83: when flagging nothing costs least, the panel says it in a sentence. It
+// used to offer a threshold of 1.00, which flags the rows a model scores at
+// exactly 1. The naive baseline gives every row the same probability: on a
+// rare class, flagging them all costs more than flagging none.
+test('fraud: when flagging nothing costs least, the panel says so and offers no button', async ({
+  page,
+}) => {
+  await page.goto('/ml?demo=fraud&target=status');
+  await page.getByTestId('train-button').click();
+  await expect(page.getByTestId('train-again')).toBeVisible({ timeout: 90_000 });
+  await page.getByRole('cell', { name: /Naive baseline/ }).click();
+  const panel = page.getByTestId('threshold-panel');
+  await expect(panel).toBeVisible({ timeout: 30_000 });
+
+  const line = page.getByTestId('threshold-no-alarm');
+  await expect(line).toContainText('the validation prefers to flag nothing');
+  await expect(line).toContainText(
+    /On \d+ of \d+ resampled validations, flagging nothing was best/,
+  );
+  await expect(page.getByTestId('threshold-best')).toHaveCount(0);
+  await expect(page.getByTestId('threshold-suggestion-note')).toContainText(
+    'Flagging nothing is not a threshold',
+  );
+  // The threshold the costs imply stays offered: it is picked on no row.
+  await expect(page.getByTestId('threshold-theory')).toBeVisible();
+
+  // A missed fraud priced a thousand false alarms: flagging every row now
+  // costs least, which is a threshold, and the button is back.
+  await page.getByLabel('Missed case cost (FN)').fill('1000');
+  await expect(page.getByTestId('threshold-best')).toBeVisible();
+  await expect(page.getByTestId('threshold-no-alarm')).toHaveCount(0);
+});

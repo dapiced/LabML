@@ -214,13 +214,15 @@ calibré et la couverture mesurée sur le jeu de test à l'export.
 Une règle décide des lignes : contrairement à la référence de production, elle
 n'est **jamais mise de côté**. Un bloc qui n'est pas une règle entière pour ce
 modèle fait refuser le fichier (`bad-manifest`). `threshold` exige un
-classifieur binaire qui donne des probabilités, un seuil strictement entre 0 et
-1 et deux coûts non négatifs. `conformal` exige un niveau strictement entre 0
-et 1, un quantile non négatif (et d'au plus 1 pour un classifieur, qui doit
-donner des probabilités), des nombres de lignes entiers et positifs, et une
-couverture entre 0 et 1. Un `decisionRule` dans un fichier dont le
-`formatVersion` est inférieur à 6 est refusé aussi : LabML n'a écrit aucun
-fichier de ce genre.
+classifieur binaire qui donne des probabilités, un seuil entre 0 et 1 et deux
+coûts non négatifs. Les bornes sont aussi des seuils, et le panneau peut les
+suggérer : à 1 seules les lignes notées exactement 1 sont signalées, à 0 toutes
+le sont. Jusqu'à V83 l'import les refusait, donc un export écrit à un tel seuil
+ne pouvait pas être relu. `conformal` exige un niveau strictement entre 0 et 1,
+un quantile non négatif (et d'au plus 1 pour un classifieur, qui doit donner
+des probabilités), des nombres de lignes entiers et positifs, et une couverture
+entre 0 et 1. Un `decisionRule` dans un fichier dont le `formatVersion` est
+inférieur à 6 est refusé aussi : LabML n'a écrit aucun fichier de ce genre.
 
 Quand le modèle porte un seuil, un CSV scoré gagne `threshold_decision`. Avec
 un quantile, il gagne `prediction_set` et `set_size` (classes jointes par `|`,

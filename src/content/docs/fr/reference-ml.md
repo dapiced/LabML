@@ -313,6 +313,19 @@ serait ajusté, et ses métriques cesseraient d'être une mesure. Quand un run n
 pas de jeu de validation contenant les deux classes, aucun seuil n'est suggéré
 et le panneau dit pourquoi.
 
+**Ne rien signaler est aussi une réponse.** Quand une fausse alerte coûte bien
+plus qu'un cas manqué, la décision la moins chère sur la validation peut être
+de ne signaler aucune ligne. Ce n'est pas un seuil : le panneau le dit en une
+phrase et n'offre aucun bouton, puisque même à 0,99 le curseur signale encore
+les lignes dont le modèle est le plus sûr. Jusqu'à V83, cette décision revenait
+sous la forme d'un seuil de 1,00, qui signale toute ligne dont la probabilité
+vaut exactement 1. Les k plus proches voisins et le Bayes naïf donnent de
+telles lignes, 2 à 56 % des lignes de validation sur les démos binaires, et
+pour eux l'économie affichée à côté de la suggestion était calculée pour une
+autre décision que celle choisie : un chiffre affiché a bougé dans 428 cas sur
+2 940 mesurés, et dans aucun sur les autres modèles. Les rééchantillons qui ont
+préféré ne rien signaler sont désormais comptés à côté de la plage.
+
 ### À quel point une suggestion est sûre
 
 **Un seuil choisi sur cent lignes est un tirage.** Rééchantillonnez les lignes

@@ -591,7 +591,11 @@
         "theoryNote": "Ce seuil n'est choisi sur aucune ligne : il découle des deux coûts, et n'est juste que dans la mesure où les probabilités sont calibrées, ce que montre la courbe de calibrage.",
         "theoryNoValidation": "Pas de découpe de validation contenant les deux classes : ce que ce seuil économise ne peut pas être estimé avant le tableau de test ci-dessous.",
         "certaintyMethod_one": "Estimations : {{resamples, number}} rééchantillonnages de {{count, number}} ligne de validation ; le seuil choisi sur la validation est évalué sur les lignes absentes de chaque rééchantillon.",
-        "certaintyMethod_other": "Estimations : {{resamples, number}} rééchantillonnages de {{count, number}} lignes de validation ; le seuil choisi sur la validation est évalué sur les lignes absentes de chaque rééchantillon."
+        "certaintyMethod_other": "Estimations : {{resamples, number}} rééchantillonnages de {{count, number}} lignes de validation ; le seuil choisi sur la validation est évalué sur les lignes absentes de chaque rééchantillon.",
+        "noAlarmForCosts": "Pour ces coûts, la validation préfère ne rien signaler : chaque alerte coûterait plus qu’elle ne rapporte",
+        "noAlarmNote": "Ne rien signaler n’est pas un seuil, donc aucun bouton ne l’applique : même à 0,99 le curseur signale encore les lignes dont le modèle est le plus sûr. Ce choix est fait sur les données de validation ; les chiffres ci-dessous mesurent sur le jeu de test le seuil que vous réglez.",
+        "certaintyNoAlarm_one": "Sur {{count, number}} des {{resamples, number}} validations rééchantillonnées, ne rien signaler l’emportait.",
+        "certaintyNoAlarm_other": "Sur {{count, number}} des {{resamples, number}} validations rééchantillonnées, ne rien signaler l’emportait."
       },
       "multiclassDecision": {
         "title": "Décisions multiclasses",
