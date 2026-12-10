@@ -10,7 +10,7 @@ Un projet qui nomme ses limites se lit comme un projet sérieux. Celui qui n'en
 nomme aucune se lit comme un projet qui ne les a pas cherchées.
 
 Cette page n'est pas écrite de mémoire. Elle est extraite du journal
-d'ingénierie du dépôt (`PLAN.md`), où chaque vague enregistre ce qu'elle a
+d'ingénierie du dépôt (`PLAN.md` et son archive), où chaque vague enregistre ce qu'elle a
 délibérément refusé de faire — parce qu'on se souvient volontiers des
 renoncements élégants et beaucoup moins des embarrassants.
 

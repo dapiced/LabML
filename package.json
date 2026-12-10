@@ -1,7 +1,7 @@
 {
   "name": "labml",
   "private": true,
-  "version": "1.80.0",
+  "version": "1.81.0",
   "license": "MIT",
   "type": "module",
   "engines": {
@@ -17,6 +17,7 @@
     "llm:fetch": "node scripts/prepare-llm.mjs .llm-cache --flat",
     "changelog": "node scripts/changelog.mjs",
     "bundle:check": "node scripts/bundle-budget.mjs",
+    "xlsx:check": "node scripts/check-xlsx.mjs",
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",

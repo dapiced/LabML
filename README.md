@@ -303,7 +303,7 @@ Wikimedia Commons), the portrait is NASA, public domain._
   a doc page carries its whole article, in English until the app mounts); Lighthouse
   mobile ≈ 0.99 on `/ml` under real throttling. Heavy dependencies (Dexie, SheetJS, ONNX
   Runtime) load lazily.
-- **Quality bar.** 1552 unit tests and 156 Playwright end-to-end tests across six
+- **Quality bar.** 1607 unit tests and 156 Playwright end-to-end tests across six
   projects — desktop, a phone viewport in English and in French, the desktop in French,
   dark mode, and Cloudflare Pages' own routing emulated by `wrangler pages dev` (a real
   404, the security headers as served) — covering offline PWA, a fake webcam, a
@@ -312,6 +312,8 @@ Wikimedia Commons), the portrait is NASA, public domain._
   Prettier, Lighthouse budgets, a **coverage floor** and a **JavaScript budget per entry
   page**, both set from a measured baseline, all enforced in CI. The worker protocol is
   exhaustive by construction: a request or a response left unhandled does not compile.
+  The worker itself is a table of handlers that take their state as an argument, so the
+  36 requests of the lab are tested under Node, without a browser.
 - **Supply-chain checks.** Dependabot reviews npm and GitHub Actions weekly, CodeQL
   analyzes JavaScript and TypeScript on pull requests and `main`, and CI blocks critical
   advisories anywhere plus high advisories in dependencies shipped to production. Every
@@ -329,7 +331,9 @@ Wikimedia Commons), the portrait is NASA, public domain._
   dependency points at the project's official tarball instead, which fixes both;
   `package-lock.json` pins its integrity hash, so a tampered download fails `npm ci`
   rather than shipping. It is still fetched at install time and bundled — the browser
-  calls nobody.
+  calls nobody. Dependabot does not read a tarball URL, so a weekly job
+  (`npm run xlsx:check`) asks the publisher for its latest version and fails when the pin
+  is behind. It alerts and updates nothing: moving the pin stays a decision.
 
 ## Tech stack
 
@@ -358,6 +362,7 @@ npm run dev        # start the dev server
 | `npm run preview`                       | Serve the production build locally                             |
 | `npm run llm:prepare`                   | Fetch and split the local LLM                                  |
 | `npm run changelog`                     | Regenerate `CHANGELOG.md` from `PLAN.md` and align the version |
+| `npm run xlsx:check`                    | Say whether the pinned `xlsx` is still the latest published    |
 
 The language model behind the data assistant is **not committed** (355 MB). `npm run
 llm:prepare` downloads it into `public/llm/` and splits it into parts under Cloudflare's
@@ -393,7 +398,7 @@ Measured on the same 55 questions: **Qwen3-1.7B (1.43 GB, four times the downloa
 scores worse** — 40 right / 12 wrong against 42 / 7 for the 355 MB model that ships. It
 reads the grouped comparisons a small model refuses, and misreads simple counts. The
 prompt was tuned against the small model, so that number is a property of the pair, not
-of the model; see PLAN.md § N for the full result and its limits.
+of the model; see docs/PLAN-archive.md § N for the full result and its limits.
 
 ## Deployment
 
@@ -427,10 +432,10 @@ stopping for the boosting, measured and not built (V67), counterfactuals (V68), 
 result that reaches the lab whole instead of its first 200 rows (V69), and twin columns
 flagged before training (V70), a count of the cells the lab fills in (V71), a tooling
 wave that closes what the compiler and the suite can close (V72), a ranking on the
-quality of the probabilities, log loss or Brier (V73), a forecast band sized step by step (V74), decisions that travel with the export (V75), a backup of what the browser holds (V76), dates read in one order per column (V77), a cleaning recipe that replays the values it was fitted on (V78), a suggested threshold that says how sure it is (V79), and a SQL console that reads the cleaned table next to the original file (V80). Proposed,
-none scheduled: one item listed in PLAN.md (the rest of the tooling). The consented generative chat (V12) stays
-postponed by product decision. No wave starts without an explicit launch command. The full plan, delivery log and design decisions live in
-[PLAN.md](PLAN.md); [CHANGELOG.md](CHANGELOG.md) is extracted from it — one entry per
+quality of the probabilities, log loss or Brier (V73), a forecast band sized step by step (V74), decisions that travel with the export (V75), a backup of what the browser holds (V76), dates read in one order per column (V77), a cleaning recipe that replays the values it was fitted on (V78), a suggested threshold that says how sure it is (V79), a SQL console that reads the cleaned table next to the original file (V80), and the rest of the tooling: a worker whose handlers are tested, a weekly watch on the one dependency Dependabot cannot see, and the closed chapters of the plan moved to an archive (V81). Nothing is
+proposed at the moment: both lists are delivered or closed. The consented generative chat (V12) stays
+postponed by product decision. No wave starts without an explicit launch command. The plan in progress lives in
+[PLAN.md](PLAN.md) and the closed chapters, moved verbatim, in [docs/PLAN-archive.md](docs/PLAN-archive.md); [CHANGELOG.md](CHANGELOG.md) is extracted from both — one entry per
 wave, newest first — by `npm run changelog`, and a test fails when the two disagree.
 
 ## License

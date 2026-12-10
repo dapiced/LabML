@@ -1,5 +1,6 @@
 /**
  * V41 — the CHANGELOG, extracted from `PLAN.md` rather than written by hand.
+ * V81: the closed chapters live in `docs/PLAN-archive.md`; `plan.mjs` reads both.
  *
  * PLAN.md is the engineering log: every wave has a row in one of its roadmap
  * tables, with the wave's content and the reason it was built. At 195 KB it is
@@ -16,6 +17,7 @@
  */
 import { readFileSync, writeFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
+import { readPlan } from './plan.mjs';
 
 /** @typedef {{ version: string; title: string; summary: string; why: string }} Wave */
 
@@ -140,11 +142,11 @@ export function renderChangelog(waves) {
   const head = [
     '# Changelog',
     '',
-    'Generated from the roadmap tables in `PLAN.md` by `npm run changelog` — not edited by',
-    'hand: a unit test fails when this file and the plan disagree, in either direction. One',
-    'entry per wave, newest first; the first six waves (V1–V6, the MVP) predate the tables and',
-    'are recorded in PLAN.md §B and §J. Each entry carries the opening sentence of its row and',
-    'the reason the wave was built.',
+    'Generated from the roadmap tables in `PLAN.md` and `docs/PLAN-archive.md` by',
+    '`npm run changelog` — not edited by hand: a unit test fails when this file and the plan',
+    'disagree, in either direction. One entry per wave, newest first; the first six waves',
+    '(V1–V6, the MVP) predate the tables and are recorded in the archive, §B and §J. Each',
+    'entry carries the opening sentence of its row and the reason the wave was built.',
     '',
   ];
   const body = waves.flatMap((wave) => [
@@ -190,8 +192,8 @@ export function syncLockVersion(lock, version) {
 }
 
 function main() {
-  const waves = extractWaves(readFileSync('PLAN.md', 'utf8'));
-  if (waves.length === 0) throw new Error('PLAN.md holds no wave row');
+  const waves = extractWaves(readPlan());
+  if (waves.length === 0) throw new Error('the plan holds no wave row');
   writeFileSync('CHANGELOG.md', renderChangelog(waves));
   const version = packageVersionFor(waves);
   writeFileSync('package.json', syncPackageVersion(readFileSync('package.json', 'utf8'), version));

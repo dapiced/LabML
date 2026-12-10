@@ -51,7 +51,7 @@ export const REFUSALS: Refusal[] = [
   { code: 'no-model', audience: 'internal', area: 'ml' },
   { code: 'no-run', audience: 'internal', area: 'ml' },
   { code: 'bad-policy', audience: 'internal', area: 'ml' },
-  // V72: a request the worker has no branch for. The compiler forbids it.
+  // V72, V81: a request the worker has no handler for. The compiler forbids it.
   { code: 'unhandled-request', audience: 'internal', area: 'ml' },
   // V65: the submission panel only sends what these guard against.
   { code: 'no-batch', audience: 'internal', area: 'ml' },

@@ -4,7 +4,8 @@ LabML is a machine learning lab that runs entirely in the browser: TypeScript st
 Vite, zustand, Web Workers, Dexie. The interface and the documentation exist in English and
 in French. Nothing here leaves the tab, and there is no telemetry.
 
-Everything below is already enforced by a test or written in `PLAN.md`. This file only
+Everything below is already enforced by a test or written in `PLAN.md` (the closed
+chapters are in `docs/PLAN-archive.md`). This file only
 saves the rediscovery.
 
 ## Commands
@@ -35,8 +36,11 @@ npm run build && npm run bundle:check && npm run e2e
   component breaks tests far from it.
 - A unit run can print « passed » and still fail on an unhandled error: read the lines
   « Errors » and « Unhandled » too.
-- `npm run changelog` regenerates `CHANGELOG.md` and the version from `PLAN.md`. Never edit
-  either by hand.
+- `npm run changelog` regenerates `CHANGELOG.md` and the version from `PLAN.md` and
+  `docs/PLAN-archive.md`. Never edit either by hand. A wave row lives in one of the two
+  files, never both; anything that reads « the plan » goes through `scripts/plan.mjs`.
+- `npm run xlsx:check` says whether the pinned `xlsx` is still the latest published. It
+  needs the network and runs weekly in `.github/workflows/xlsx-watch.yml`, not in CI.
 
 ## Tests
 
@@ -55,7 +59,10 @@ The data and training worker speaks one typed protocol. The compiler checks thre
 five steps and refuses to build until they are done:
 
 1. `src/features/ml/worker-protocol.ts`: add the request and its response.
-2. `src/features/ml/data/parse.worker.ts`: add a branch (checked: the final `never`).
+2. `src/features/ml/data/worker/handlers/`: add a handler `(request, state, post)` in the
+   module of its domain and an entry in `HANDLERS` (checked: the table is typed on every
+   request kind). State shared between requests goes in `worker/state.ts`, never in a
+   module variable, and the handler gets a test in `handlers.test.ts`, which runs in Node.
 3. `src/features/ml/store/fence.ts`: give the response a scope in `RESPONSE_SCOPE`
    (checked). `derived` for anything computed from a finished run, so a late answer is
    dropped once that run is gone.

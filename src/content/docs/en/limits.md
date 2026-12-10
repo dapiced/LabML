@@ -10,7 +10,7 @@ A project that names its limits reads as a serious one. A project that names
 none reads as one that never looked for them.
 
 This page is not written from memory. It is extracted from the repository's
-engineering log (`PLAN.md`), where every wave records what it deliberately
+engineering log (`PLAN.md` and its archive), where every wave records what it deliberately
 refused to do — because elegant renunciations are easy to remember and
 embarrassing ones are not.
 

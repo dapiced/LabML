@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { DOC_KINDS, compileDoc, type DocPage } from './compile';
+import { readPlan } from '../../../scripts/plan.mjs';
 
 const ROOT = 'src/content/docs';
 
@@ -76,7 +77,8 @@ describe('every documentation page', () => {
 });
 
 describe('the limits page', () => {
-  const plan = readFileSync('PLAN.md', 'utf8');
+  // V81: the log is two files, the archive and the current plan.
+  const plan = readPlan();
   const LIMITS = ['src/content/docs/fr/limites.md', 'src/content/docs/en/limits.md'] as const;
 
   /**
