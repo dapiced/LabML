@@ -1401,7 +1401,9 @@
         "columnsAddedNone": "aucune colonne date à décomposer",
         "columnsList_one": "{{count, number}} colonne supprimée : {{columns}}",
         "columnsList_other": "{{count, number}} colonnes supprimées : {{columns}}",
-        "dateReading": "{{column}} : {{reading}}"
+        "dateReading": "{{column}} : {{reading}}",
+        "cellsList_one": "{{count, number}} cellule touchée : {{columns}}",
+        "cellsList_other": "{{count, number}} cellules touchées : {{columns}}"
       },
       "result": "Après nettoyage : {{rows}} lignes · {{columns}} colonnes.",
       "columnsTitle": "Étapes par colonne",
@@ -1421,7 +1423,14 @@
         "category": "une catégorie « MANQUANT »"
       },
       "unmarked_one": "{{count}} colonne a été remplie sans marquer où étaient les vides : {{columns}}. Un champ vide l'est rarement au hasard — le fait même du vide est souvent prédictif, et le remplir en silence efface cette information.",
-      "unmarked_other": "{{count}} colonnes ont été remplies sans marquer où étaient les vides : {{columns}}. Un champ vide l'est rarement au hasard — le fait même du vide est souvent prédictif, et le remplir en silence efface cette information."
+      "unmarked_other": "{{count}} colonnes ont été remplies sans marquer où étaient les vides : {{columns}}. Un champ vide l'est rarement au hasard — le fait même du vide est souvent prédictif, et le remplir en silence efface cette information.",
+      "replayFrozen": "Rejouée avec les valeurs de {{name}} ({{rows, number}} lignes) : valeurs de remplissage, bornes, orthographes et colonnes supprimées sont celles ajustées là-bas, pas recalculées sur ce fichier.",
+      "replayFrozenColumns_one": "{{count, number}} colonne nettoyée avec une valeur figée",
+      "replayFrozenColumns_other": "{{count, number}} colonnes nettoyées avec une valeur figée",
+      "replayRefitted_one": "{{count, number}} colonne sans valeur dans la recette, ajustée sur ce fichier : {{columns}}",
+      "replayRefitted_other": "{{count, number}} colonnes sans valeur dans la recette, ajustées sur ce fichier : {{columns}}",
+      "replayAnomalies": "Les anomalies ne sont pas figées : elles sont recherchées dans ce fichier.",
+      "replayRefit": "Cette recette ne porte pas de valeurs ajustées : ses valeurs de remplissage et ses bornes sont recalculées sur ce fichier."
     },
     "preview": {
       "title": "Aperçu",
@@ -1433,7 +1442,10 @@
     "export": {
       "lab": "Ouvrir dans le ML Lab",
       "csv": "Télécharger le CSV nettoyé",
-      "recipe": "Télécharger la recette (JSON)"
+      "recipe": "Télécharger la recette (JSON)",
+      "anomalyNote_one": "{{count, number}} ligne a été retirée comme anomalie. Un score mesuré ensuite l'est sans elle, et ces lignes sont souvent les plus difficiles.",
+      "anomalyNote_other": "{{count, number}} lignes ont été retirées comme anomalies. Un score mesuré ensuite l'est sans elles, et ces lignes sont souvent les plus difficiles.",
+      "clipNote": "Des valeurs ont été écrêtées dans : {{columns}}. Si vous prédisez l'une de ces colonnes, le modèle apprend et est évalué sur les valeurs écrêtées."
     },
     "contract": {
       "title": "Contrat de données",

@@ -1,6 +1,11 @@
 import { create } from 'zustand';
 import { DEFAULT_RECIPE, parseRecipeFile } from '@/features/data/quality/types';
-import type { CleanStats, QualityReport, RecipeOptions } from '@/features/data/quality/types';
+import type {
+  CleanStats,
+  FittedRecipe,
+  QualityReport,
+  RecipeOptions,
+} from '@/features/data/quality/types';
 import type { DriftReport } from '@/features/data/quality/drift';
 import type { ContractCheck } from '@/features/data/quality/contract';
 import type { JoinStats } from '@/features/data/quality/join';
@@ -27,6 +32,10 @@ interface DataState {
   columnTypes: Record<string, string>;
   /** Provenance of an imported recipe, for the confirmation line. */
   recipeSource: { name: string; exportedAt?: string } | null;
+  /** V78: the values of the file the imported recipe was fitted on; replayed as they are. */
+  recipeFitted: FittedRecipe | null;
+  /** V78: the values the last run used, written into an exported recipe. */
+  fitted: FittedRecipe | null;
   recipeImportError: boolean;
   options: RecipeOptions;
   /** Report, preview and counters of the cleaned data — the "after" side. */
@@ -94,6 +103,8 @@ const initialData = {
   preview: [],
   columnTypes: {},
   recipeSource: null,
+  recipeFitted: null,
+  fitted: null,
   recipeImportError: false,
   options: DEFAULT_RECIPE,
   cleanedReport: null,
@@ -115,6 +126,11 @@ const initialData = {
 };
 
 export const useDataStore = create<DataState>((set, get) => {
+  /** Every run goes through here, so a replay never forgets its frozen values. */
+  function apply(options: RecipeOptions) {
+    send({ kind: 'apply', options, fitted: get().recipeFitted ?? undefined });
+  }
+
   function send(request: DataWorkerRequest) {
     if (!worker) {
       worker = new Worker(new URL('./data.worker.ts', import.meta.url), { type: 'module' });
@@ -133,13 +149,14 @@ export const useDataStore = create<DataState>((set, get) => {
             applying: true,
           });
           // The recipe preview is live from the start.
-          send({ kind: 'apply', options: get().options });
+          apply(get().options);
         } else if (message.kind === 'applied') {
           set({
             applying: false,
             cleanedReport: message.payload.report,
             cleanedPreview: message.payload.preview,
             stats: message.payload.stats,
+            fitted: message.payload.fitted,
           });
         } else if (message.kind === 'contract') {
           set({
@@ -194,7 +211,7 @@ export const useDataStore = create<DataState>((set, get) => {
             contractCheck: null,
             contractInfo: null,
           });
-          send({ kind: 'apply', options: get().options });
+          apply(get().options);
         } else if (message.kind === 'csv') {
           if (message.purpose === 'lab') {
             set({ labHandoff: { name: message.name, content: message.content } });
@@ -222,6 +239,10 @@ export const useDataStore = create<DataState>((set, get) => {
       set({
         ...initialData,
         options: get().options,
+        // V78: the options already survived a new file; their provenance and
+        // their frozen values now do too, or the replay would silently refit.
+        recipeSource: get().recipeSource,
+        recipeFitted: get().recipeFitted,
         status: 'parsing',
         sqlSource: { name: file.name, file, url: null },
       });
@@ -233,6 +254,10 @@ export const useDataStore = create<DataState>((set, get) => {
       set({
         ...initialData,
         options: get().options,
+        // V78: the options already survived a new file; their provenance and
+        // their frozen values now do too, or the replay would silently refit.
+        recipeSource: get().recipeSource,
+        recipeFitted: get().recipeFitted,
         status: 'parsing',
         sqlSource: { name: fileName, file: null, url: `/datasets/${fileName}` },
       });
@@ -242,7 +267,7 @@ export const useDataStore = create<DataState>((set, get) => {
     setOptions(partial) {
       const options = { ...get().options, ...partial };
       set({ options, applying: true, recipeImportError: false });
-      send({ kind: 'apply', options });
+      apply(options);
     },
 
     loadJoinFile(file) {
@@ -299,8 +324,9 @@ export const useDataStore = create<DataState>((set, get) => {
           applying: true,
           recipeImportError: false,
           recipeSource: { name: parsed.source ?? file.name, exportedAt: parsed.exportedAt },
+          recipeFitted: parsed.fitted ?? null,
         });
-        send({ kind: 'apply', options: parsed.options });
+        apply(parsed.options);
       });
     },
 
@@ -324,13 +350,16 @@ export const useDataStore = create<DataState>((set, get) => {
     },
 
     exportRecipe() {
-      const { meta, options, stats } = get();
+      const { meta, options, stats, fitted } = get();
       if (!meta) return;
       const recipe = {
         tool: 'LabML Data Studio',
         source: meta.name,
         exportedAt: new Date().toISOString(),
         options,
+        // V78: what the recipe learned, so a replay uses these values and not
+        // the ones another file would give. Values and names, never a row.
+        fitted,
         effect: stats,
       };
       set({

@@ -1,4 +1,5 @@
 import type { DateReading } from '@/features/ml/data/dates';
+import type { ColumnType } from '@/features/ml/data/types';
 import type { ValidityFinding } from '@/features/data/quality/validity';
 import type { ConsistencyFinding } from '@/features/data/quality/consistency';
 import type { ScoreBreakdown } from '@/features/data/quality/checks';
@@ -144,6 +145,56 @@ export interface RecipeOptions {
   columns: Record<string, ColumnStep>;
 }
 
+/**
+ * V78: what a recipe learned from the file it was fitted on.
+ *
+ * A cleaning step is a small model. Its median, its fences, the spelling it
+ * keeps and the columns it drops are parameters, read off one file. Until this
+ * wave a recipe stored the strategy alone and read them again off every file
+ * it was replayed on. Measured on batches of 20 rows drawn from the demos: the
+ * median of titanic's `age` ran from 16 to 45 (28 on the file), the upper
+ * fence of `fare` from 11.6 to 273.8 (65.6), and the target of fraud was
+ * dropped as a constant column in 37 batches of 200.
+ *
+ * Values and names only. Never a row.
+ */
+export interface FittedColumn {
+  /** How the column read on the reference: it picks the fill strategy. */
+  type?: ColumnType;
+  /** What a blank is filled with (median, mean or most frequent value). Null: nothing to fill with. */
+  fill?: string | null;
+  /** The strategy that produced `fill`. A column that asks for another one is fitted again. */
+  fillStrategy?: MissingStrategy;
+  /** The Tukey fences values are clamped to. Null: the reference had none, so nothing is clamped. */
+  fences?: { low: number; high: number } | null;
+  /** Lower-cased spelling → the spelling kept, for the variants that were merged. */
+  spellings?: Record<string, string>;
+}
+
+export interface FittedRecipe {
+  /** The file the values were read from, and how many rows it had. */
+  source: string;
+  rows: number;
+  columns: Record<string, FittedColumn>;
+  /**
+   * Constant or near-empty columns that were dropped. No other is dropped on
+   * replay. Absent when the step was off on the reference.
+   */
+  droppedColumns?: string[];
+}
+
+/** V78: how a replay went. Present only when fitted values were supplied. */
+export interface ReplayStats {
+  source: string;
+  rows: number;
+  /** Columns cleaned with at least one value of the reference. */
+  frozen: string[];
+  /** Columns where a value had to be read off the current file: unknown to the reference. */
+  refitted: string[];
+  /** The isolation forest is not frozen: anomalies were searched in the current file. */
+  anomaliesHere: boolean;
+}
+
 export interface CleanStats {
   trimmedCells: number;
   mergedCells: number;
@@ -152,6 +203,10 @@ export interface CleanStats {
   imputedCells: number;
   droppedMissingRows: number;
   clippedCells: number;
+  /** V78: clamped cells per column. The Data Studio does not know which one will be predicted. */
+  clippedByColumn: Record<string, number>;
+  /** V78: set when the recipe ran on values fitted on another file. */
+  replay?: ReplayStats;
   derivedColumns: string[];
   /** V77: how each derived date column was read, when there is something to say. */
   dateReadings: { column: string; reading: DateReading }[];
@@ -206,6 +261,61 @@ const BOOLEAN_KEYS = [
 ] as const;
 
 /**
+ * V78: the fitted values of a recipe file. Same contract as the options: what
+ * is not understood is left out, never guessed. A recipe written before V78
+ * has no such key, and replays by reading the current file, as it always did.
+ */
+const COLUMN_TYPES: ColumnType[] = ['numeric', 'categorical', 'boolean', 'date', 'text', 'id'];
+
+function parseFitted(raw: unknown): FittedRecipe | undefined {
+  if (typeof raw !== 'object' || raw === null) return undefined;
+  const record = raw as Record<string, unknown>;
+  if (typeof record.columns !== 'object' || record.columns === null) return undefined;
+  const fitted: FittedRecipe = {
+    source: typeof record.source === 'string' ? record.source : '',
+    rows: typeof record.rows === 'number' && Number.isFinite(record.rows) ? record.rows : 0,
+    columns: {},
+  };
+  if (Array.isArray(record.droppedColumns)) {
+    fitted.droppedColumns = record.droppedColumns.filter(
+      (name): name is string => typeof name === 'string',
+    );
+  }
+  for (const [name, value] of Object.entries(record.columns as Record<string, unknown>)) {
+    if (typeof value !== 'object' || value === null) continue;
+    const entry = value as Record<string, unknown>;
+    const column: FittedColumn = {};
+    if (COLUMN_TYPES.includes(entry.type as ColumnType)) column.type = entry.type as ColumnType;
+    if (typeof entry.fill === 'string' || entry.fill === null) column.fill = entry.fill;
+    if (entry.fences === null) column.fences = null;
+    if (MISSING_STRATEGIES.includes(entry.fillStrategy as MissingStrategy)) {
+      column.fillStrategy = entry.fillStrategy as MissingStrategy;
+    }
+    const fences = entry.fences as { low?: unknown; high?: unknown } | null | undefined;
+    if (
+      typeof fences === 'object' &&
+      fences !== null &&
+      typeof fences.low === 'number' &&
+      typeof fences.high === 'number' &&
+      Number.isFinite(fences.low) &&
+      Number.isFinite(fences.high) &&
+      fences.low <= fences.high
+    ) {
+      column.fences = { low: fences.low, high: fences.high };
+    }
+    if (typeof entry.spellings === 'object' && entry.spellings !== null) {
+      const spellings: Record<string, string> = {};
+      for (const [key, kept] of Object.entries(entry.spellings as Record<string, unknown>)) {
+        if (typeof kept === 'string') spellings[key] = kept;
+      }
+      if (Object.keys(spellings).length > 0) column.spellings = spellings;
+    }
+    fitted.columns[name] = column;
+  }
+  return fitted;
+}
+
+/**
  * Parses an exported recipe file back into options: strict on the fields it
  * knows, silent on the ones it does not — a recipe exported by a future
  * version still replays what this version understands. Returns null when the
@@ -213,7 +323,7 @@ const BOOLEAN_KEYS = [
  */
 export function parseRecipeFile(
   json: string,
-): { options: RecipeOptions; source?: string; exportedAt?: string } | null {
+): { options: RecipeOptions; source?: string; exportedAt?: string; fitted?: FittedRecipe } | null {
   let parsed: unknown;
   try {
     parsed = JSON.parse(json);
@@ -260,6 +370,7 @@ export function parseRecipeFile(
   }
   return {
     options,
+    fitted: parseFitted(record.fitted),
     source: typeof record.source === 'string' ? record.source : undefined,
     exportedAt: typeof record.exportedAt === 'string' ? record.exportedAt : undefined,
   };

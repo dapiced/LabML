@@ -40,6 +40,7 @@ export function RecipePanel() {
   const setOptions = useDataStore((s) => s.setOptions);
   const columnTypes = useDataStore((s) => s.columnTypes);
   const recipeSource = useDataStore((s) => s.recipeSource);
+  const recipeFitted = useDataStore((s) => s.recipeFitted);
   const recipeImportError = useDataStore((s) => s.recipeImportError);
   const importRecipe = useDataStore((s) => s.importRecipe);
   const importRef = useRef<HTMLInputElement>(null);
@@ -62,7 +63,16 @@ export function RecipePanel() {
             })
           : t('data.recipe.effects.columns', { count: 0 });
       case 'clipOutliers':
-        return t('data.recipe.effects.cells', { count: stats.clippedCells });
+        // V78: per column. The Data Studio does not know which column will be
+        // predicted, so it names every one whose values it clamped.
+        return stats.clippedCells > 0
+          ? t('data.recipe.effects.cellsList', {
+              count: stats.clippedCells,
+              columns: Object.entries(stats.clippedByColumn)
+                .map(([column, cells]) => `${column} ${cells}`)
+                .join(', '),
+            })
+          : t('data.recipe.effects.cells', { count: 0 });
       case 'deriveDates':
         return stats.derivedColumns.length > 0
           ? [
@@ -123,6 +133,33 @@ export function RecipePanel() {
             {t('data.recipe.imported', { name: recipeSource.name })}
             {recipeSource.exportedAt &&
               ` · ${t('data.recipe.importedAt', { date: recipeSource.exportedAt.slice(0, 10) })}`}
+          </p>
+        )}
+        {/* V78: whose values this run used. A recipe that carries its fitted
+            values replays them; an older one reads this file, and says so. */}
+        {recipeSource && !recipeImportError && stats?.replay && (
+          <p className="text-xs text-muted" data-testid="recipe-replay">
+            {[
+              t('data.recipe.replayFrozen', {
+                name: stats.replay.source || recipeSource.name,
+                rows: stats.replay.rows,
+              }),
+              t('data.recipe.replayFrozenColumns', { count: stats.replay.frozen.length }) + '.',
+              stats.replay.refitted.length > 0
+                ? t('data.recipe.replayRefitted', {
+                    count: stats.replay.refitted.length,
+                    columns: stats.replay.refitted.join(', '),
+                  }) + '.'
+                : null,
+              stats.replay.anomaliesHere ? t('data.recipe.replayAnomalies') : null,
+            ]
+              .filter((line) => line !== null)
+              .join(' ')}
+          </p>
+        )}
+        {recipeSource && !recipeImportError && !recipeFitted && (
+          <p className="text-xs text-muted" data-testid="recipe-replay">
+            {t('data.recipe.replayRefit')}
           </p>
         )}
         {recipeImportError && (

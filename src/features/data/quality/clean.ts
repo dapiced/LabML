@@ -7,6 +7,8 @@ import {
   MISSING_CATEGORY,
   type CleanStats,
   type ColumnStep,
+  type FittedColumn,
+  type FittedRecipe,
   type ForcedType,
   type MissingStrategy,
   type RecipeOptions,
@@ -130,12 +132,38 @@ function dropRows(columns: Cell[][], toDrop: Set<number>): Cell[][] {
  * trim → merge variants → drop structural columns → drop duplicate rows →
  * missing values → clip outliers. Always starts from the data it is given
  * (the caller keeps the original), so toggling options never compounds.
+ *
+ * V78: fit, then transform. Without `frozen` the recipe reads its values off
+ * this file and returns them (`fitted`). With `frozen` it uses those values
+ * instead: the fill value, the fences, the spelling kept and the columns
+ * dropped are the reference's, whatever this file would have said. What the
+ * reference never saw (a column it did not have) is read off this file, and
+ * the column is named in `stats.replay.refitted`.
  */
 export function applyRecipe(
   header: string[],
   source: Cell[][],
   options: RecipeOptions,
-): { header: string[]; columns: Cell[][]; stats: CleanStats; survivingRows: number[] } {
+  frozen?: FittedRecipe,
+  sourceName = '',
+): {
+  header: string[];
+  columns: Cell[][];
+  stats: CleanStats;
+  survivingRows: number[];
+  fitted: FittedRecipe;
+} {
+  // The values this run used: the reference's on a replay, this file's otherwise.
+  const fitted: FittedRecipe = frozen ?? {
+    source: sourceName,
+    rows: source[0]?.length ?? 0,
+    columns: {},
+  };
+  const learn = (name: string): FittedColumn => (fitted.columns[name] ??= {});
+  const known = (name: string): FittedColumn | undefined =>
+    frozen === undefined ? undefined : frozen.columns[name];
+  const usedFrozen = new Set<string>();
+  const readHere = new Set<string>();
   let outHeader = [...header];
   let columns = source.map((column) => [...column]);
   // V40: the index in `source` that each current row came from. Every step
@@ -145,7 +173,14 @@ export function applyRecipe(
   // Forced types steer every type-sensitive step; inference is the fallback.
   const typeOf = (name: string, values: Cell[]) => {
     const overrides = options.types as Partial<Record<string, ForcedType>> | undefined;
-    return overrides?.[name] ?? inferColumnType(name, values);
+    // On a replay the column reads as it did on the reference: twenty rows of
+    // a category can look like free text, and the strategy would change.
+    const type = overrides?.[name] ?? known(name)?.type ?? inferColumnType(name, values);
+    // The last reading wins: a column of messy spellings can read as text
+    // before they are merged and as a category after, and the later reading
+    // is the one that picked the fill.
+    if (frozen === undefined) learn(name).type = type;
+    return type;
   };
   const stats: CleanStats = {
     trimmedCells: 0,
@@ -158,6 +193,7 @@ export function applyRecipe(
     droppedByColumn: {},
     droppedMissingRows: 0,
     clippedCells: 0,
+    clippedByColumn: {},
     derivedColumns: [],
     dateReadings: [],
     droppedAnomalyRows: 0,
@@ -183,9 +219,31 @@ export function applyRecipe(
     for (let i = 0; i < outHeader.length; i++) {
       const type = typeOf(outHeader[i], columns[i]);
       if (type !== 'categorical' && type !== 'boolean' && type !== 'text') continue;
-      for (const group of messyGroups(columns[i])) {
+      const column = columns[i];
+      const keptBefore = known(outHeader[i])?.spellings;
+      if (keptBefore !== undefined) {
+        // The spelling the reference kept, for every variant it had merged.
+        for (let r = 0; r < column.length; r++) {
+          const raw = column[r];
+          if (raw === null) continue;
+          const kept = keptBefore[raw.trim().toLowerCase()];
+          if (kept !== undefined && raw !== kept) {
+            column[r] = kept;
+            stats.mergedCells += 1;
+            usedFrozen.add(outHeader[i]);
+          }
+        }
+      }
+      for (const group of messyGroups(column)) {
         const variants = new Set(group.variants);
-        const column = columns[i];
+        if (frozen === undefined) {
+          (learn(outHeader[i]).spellings ??= {})[group.canonical.trim().toLowerCase()] =
+            group.canonical;
+        } else {
+          // Variants the reference never met are merged as this file spells
+          // them most often, and the column says it was read here.
+          readHere.add(outHeader[i]);
+        }
         for (let r = 0; r < column.length; r++) {
           const raw = column[r];
           if (raw === null || raw === group.canonical) continue;
@@ -235,7 +293,19 @@ export function applyRecipe(
     }
   }
 
-  if (options.dropStructural) {
+  if (options.dropStructural && frozen?.droppedColumns !== undefined) {
+    // A replay drops what the reference dropped and nothing else. Twenty rows
+    // of one class make a constant column out of the target: measured, 37
+    // batches of 200 on the fraud demo.
+    const gone = new Set(frozen.droppedColumns);
+    const keep: number[] = [];
+    for (let i = 0; i < outHeader.length; i++) {
+      if (gone.has(outHeader[i])) stats.droppedColumns.push(outHeader[i]);
+      else keep.push(i);
+    }
+    outHeader = keep.map((i) => outHeader[i]);
+    columns = keep.map((i) => columns[i]);
+  } else if (options.dropStructural) {
     const keep: number[] = [];
     for (let i = 0; i < outHeader.length; i++) {
       const values = columns[i];
@@ -251,6 +321,9 @@ export function applyRecipe(
       if (nearEmpty || constant) stats.droppedColumns.push(outHeader[i]);
       else keep.push(i);
     }
+    if (frozen === undefined) fitted.droppedColumns = [...stats.droppedColumns];
+    // A reference that never ran this step says nothing: decided here, and said.
+    else for (const name of stats.droppedColumns) readHere.add(name);
     outHeader = keep.map((i) => outHeader[i]);
     columns = keep.map((i) => columns[i]);
   }
@@ -315,7 +388,23 @@ export function applyRecipe(
       const strategy = strategyFor(step, options.missing, type);
       if (strategy === 'keep' || strategy === 'dropRows') continue;
 
-      const replacement = fillValueFor(strategy, step, column);
+      // V78: the reference's value when it has one, even if this file would
+      // give another. It is read here only when the reference has none (a
+      // column it never had, a step switched on since), and fitted even when
+      // nothing is blank today, so a later batch that has a blank is filled.
+      // A frozen value answers the strategy that produced it: a median is not
+      // reused once the column asks for a mean. A constant and the « MISSING »
+      // category are typed, not fitted, so there is nothing to freeze.
+      const typed = strategy === 'constant' || strategy === 'category';
+      const seen = known(name);
+      const frozenFill = !typed && seen?.fillStrategy === strategy ? seen.fill : undefined;
+      const replacement =
+        frozenFill === undefined ? fillValueFor(strategy, step, column) : frozenFill;
+      // Null is written too: the reference looked and had nothing to fill with.
+      if (frozen === undefined && !typed) {
+        learn(name).fill = replacement;
+        learn(name).fillStrategy = strategy;
+      }
       // A refusal by name rather than a silent no-op: a mean over a column
       // with no parseable number has nothing to return, so the blanks stay
       // blank and the column is not counted as imputed.
@@ -329,6 +418,8 @@ export function applyRecipe(
         }
       }
       if (filled === 0) continue;
+      if (frozenFill !== undefined) usedFrozen.add(name);
+      else if (frozen !== undefined && !typed) readHere.add(name);
       stats.imputedCells += filled;
       if (step?.indicator !== true) stats.imputedWithoutIndicator.push(name);
     }
@@ -360,9 +451,17 @@ export function applyRecipe(
     const column = columns[i];
     const clip = options.columns[outHeader[i]]?.clipOutliers ?? options.clipOutliers;
     if (!clip) continue;
-    if (typeOf(outHeader[i], column) !== 'numeric') continue;
-    const fences = outlierFences(column);
+    const name = outHeader[i];
+    if (typeOf(name, column) !== 'numeric') continue;
+    // V78: the reference's fences when it has some for this column.
+    const frozenFences = known(name)?.fences;
+    const fences = frozenFences === undefined ? outlierFences(column) : frozenFences;
+    // Null is written too. Measured: `parch` of titanic has no fences on the
+    // file (three quarters of it is 0) and found some in 51 batches of 200,
+    // so a replay that fitted whatever was absent clipped it there.
+    if (frozen === undefined) learn(name).fences = fences;
     if (!fences) continue;
+    let clipped = 0;
     for (let r = 0; r < column.length; r++) {
       const raw = column[r];
       if (raw === null || isMissing(raw)) continue;
@@ -370,12 +469,17 @@ export function applyRecipe(
       if (parsed === null) continue;
       if (parsed < fences.low) {
         column[r] = formatNumber(fences.low);
-        stats.clippedCells += 1;
+        clipped += 1;
       } else if (parsed > fences.high) {
         column[r] = formatNumber(fences.high);
-        stats.clippedCells += 1;
+        clipped += 1;
       }
     }
+    if (clipped === 0) continue;
+    stats.clippedCells += clipped;
+    stats.clippedByColumn[name] = clipped;
+    if (frozenFences !== undefined) usedFrozen.add(name);
+    else if (frozen !== undefined) readHere.add(name);
   }
 
   // Last step, on the CLEANED data: the seeded isolation forest sees complete
@@ -399,8 +503,18 @@ export function applyRecipe(
 
   stats.rowCount = columns[0]?.length ?? 0;
   stats.columnCount = outHeader.length;
+  if (frozen !== undefined) {
+    stats.replay = {
+      source: frozen.source,
+      rows: frozen.rows,
+      frozen: [...usedFrozen].filter((name) => !readHere.has(name)),
+      refitted: [...readHere],
+      // The forest is not frozen: it scores the rows of the file it is given.
+      anomaliesHere: options.dropAnomalies,
+    };
+  }
   // V40: which SOURCE row each surviving row came from. Without this the diff
   // would pair row 7 with a different row 7 the moment anything was dropped,
   // and report every subsequent row as changed.
-  return { header: outHeader, columns, stats, survivingRows: surviving };
+  return { header: outHeader, columns, stats, survivingRows: surviving, fitted };
 }

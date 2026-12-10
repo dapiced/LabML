@@ -1401,7 +1401,9 @@
         "columnsAddedNone": "no date column to expand",
         "columnsList_one": "{{count, number}} column removed: {{columns}}",
         "columnsList_other": "{{count, number}} columns removed: {{columns}}",
-        "dateReading": "{{column}}: {{reading}}"
+        "dateReading": "{{column}}: {{reading}}",
+        "cellsList_one": "{{count, number}} cell affected: {{columns}}",
+        "cellsList_other": "{{count, number}} cells affected: {{columns}}"
       },
       "result": "After cleaning: {{rows}} rows · {{columns}} columns.",
       "columnsTitle": "Per-column steps",
@@ -1421,7 +1423,14 @@
         "category": "a « MANQUANT » category"
       },
       "unmarked_one": "{{count}} column was filled without marking where the blanks were: {{columns}}. A blank field is rarely blank at random — the fact of the blank is often predictive on its own, and filling it silently erases that.",
-      "unmarked_other": "{{count}} columns were filled without marking where the blanks were: {{columns}}. A blank field is rarely blank at random — the fact of the blank is often predictive on its own, and filling it silently erases that."
+      "unmarked_other": "{{count}} columns were filled without marking where the blanks were: {{columns}}. A blank field is rarely blank at random — the fact of the blank is often predictive on its own, and filling it silently erases that.",
+      "replayFrozen": "Replayed with the values of {{name}} ({{rows, number}} rows): fill values, bounds, spellings and removed columns are the ones fitted there, not recalculated on this file.",
+      "replayFrozenColumns_one": "{{count, number}} column cleaned with a frozen value",
+      "replayFrozenColumns_other": "{{count, number}} columns cleaned with a frozen value",
+      "replayRefitted_one": "{{count, number}} column with no value in the recipe, fitted on this file: {{columns}}",
+      "replayRefitted_other": "{{count, number}} columns with no value in the recipe, fitted on this file: {{columns}}",
+      "replayAnomalies": "Anomalies are not frozen: they are searched in this file.",
+      "replayRefit": "This recipe carries no fitted values: its fill values and bounds are recalculated on this file."
     },
     "preview": {
       "title": "Preview",
@@ -1433,7 +1442,10 @@
     "export": {
       "lab": "Open in the ML Lab",
       "csv": "Download the cleaned CSV",
-      "recipe": "Download the recipe (JSON)"
+      "recipe": "Download the recipe (JSON)",
+      "anomalyNote_one": "{{count, number}} row was removed as an anomaly. A score measured afterwards is measured without it, and such rows are often the hard ones.",
+      "anomalyNote_other": "{{count, number}} rows were removed as anomalies. A score measured afterwards is measured without them, and such rows are often the hard ones.",
+      "clipNote": "Values were clamped in: {{columns}}. If you predict one of these columns, the model learns and is scored on the clamped values."
     },
     "contract": {
       "title": "Data contract",

@@ -69,6 +69,46 @@ avant qu'un seul blanc soit rempli**. Quand une stratégie ne peut pas être
 honorée, les blancs sont **laissés blancs** plutôt que remplis d'une invention.
 Les colonnes remplies sans marquage sont annoncées par leur nom.
 
+### Une recette s'ajuste une fois
+
+Une étape de nettoyage est un petit modèle. La médiane qui remplit un blanc,
+les bornes qui écrêtent une valeur extrême, l'orthographe vers laquelle une
+variante est fusionnée et les colonnes supprimées comme constantes sont des
+**valeurs lues sur un fichier**. Une recette exportée les porte, sous
+`fitted`, avec le nom de ce fichier et son nombre de lignes.
+
+Importée sur un autre fichier, la recette **rejoue ces valeurs** et ne les
+relit pas. Le panneau le dit : les valeurs de quel fichier, combien de colonnes
+ont été nettoyées avec une valeur figée, et pour quelles colonnes la recette n'a
+pas de valeur (une colonne jamais vue, une étape activée depuis), qui sont
+ajustées sur le fichier courant et nommées. Une recette
+exportée avant l'existence de ces valeurs n'en a pas : elle est recalculée sur
+le fichier courant, et le panneau dit cela à la place.
+
+Pourquoi c'est important, mesuré sur des lots de 20 lignes tirés des démos. Lu
+seul, un lot remplit `age` de titanic avec une valeur entre 16 et 45, là où le
+fichier dit 28 ; il écrête `fare` à une borne entre 11,6 et 273,8, là où le
+fichier dit 65,6 ; et dans 37 lots sur 200 il supprime la cible de la démo
+fraud, constante sur si peu de lignes. Rejoué avec les valeurs figées, chacun
+des 200 lots donne les cellules que donne le fichier complet, sur les six
+démos.
+
+Deux choses ne sont pas figées, et le panneau dit la première : l'étape des
+anomalies cherche dans les lignes qu'on lui donne, et l'ordre d'une colonne de
+dates ambiguë se prouve sur les cellules du fichier courant.
+
+**Le nettoyage avant la découpe a été mesuré, et laissé tel quel.** La recette
+s'exécute avant que le labo ne mette des lignes de côté, donc les lignes du jeu
+de test participent à une médiane. Sur quatre démos et dix graines, ajuster les
+remplissages et les bornes sur les seules lignes d'entraînement a déplacé
+l'exactitude de 0,4 point au plus, dans un sens ou dans l'autre. Aucun
+nettoyage conscient de la découpe n'a été construit.
+
+**Ce qu'un nettoyage retire d'un score est dit avant l'envoi.** Au-dessus de
+« Ouvrir dans le ML Lab », le Studio compte les lignes retirées comme anomalies
+et nomme chaque colonne qu'il a écrêtée, avec son nombre de cellules : il ne
+sait pas quelle colonne vous allez prédire.
+
 ## Diff avant / après
 
 Quelles lignes, quelles colonnes, quelles valeurs ont changé. La partie
@@ -166,6 +206,12 @@ ligne. Vérifier n'est pas nettoyer : rien n'est réparé, et rien n'est bloqué
 
 Isolation forest écrite à la main et seedée : 100 arbres, sous-échantillon 256,
 c(n) exact. Rejouable depuis la recette.
+
+Les lignes qu'elle retire ne sont pas des lignes ordinaires. Mesuré sur les
+lignes de test de quatre démos, le meilleur modèle se trompe sur 15,4 % des
+lignes que la forêt signale contre 1,8 % des autres sur la démo fraud, et
+23,1 % contre 18,1 % sur titanic. Un score mesuré après cette étape l'est sans
+elles, et le Studio le dit avant que les données partent au labo.
 
 ## Console SQL
 
