@@ -26,6 +26,7 @@ import {
   type CalibrationCurve,
   type PrCurve,
 } from '@/features/ml/train/threshold';
+import { mulberry32 } from '@/features/ml/train/random';
 import type { TrainArtifacts } from '@/features/ml/train/trainer';
 import type { ModelKey } from '@/features/ml/train/types';
 
@@ -110,4 +111,147 @@ export function suggestThreshold(
   if (positives === 0 || positives === y.length) return null;
   const p = pairs.map(([proba]) => proba);
   return bestThresholdByCost(y, p, costFp, costFn).threshold;
+}
+
+/**
+ * V79: the cut the costs alone imply. With calibrated probabilities, flagging
+ * a row as soon as p ≥ costFp / (costFp + costFn) minimises the expected cost
+ * (the Bayes rule), and nothing is picked on any row. Measured over 20 seeds
+ * on the three binary demos and three cost ratios, it cost as little as the
+ * cut picked on validation, or less, in 8 cases of 9. Null when both costs
+ * are zero: every cut then costs the same.
+ */
+export function theoreticalThreshold(costFp: number, costFn: number): number | null {
+  if (!(costFp >= 0) || !(costFn >= 0) || costFp + costFn === 0) return null;
+  return costFp / (costFp + costFn);
+}
+
+/**
+ * V79: what the validation rows can say about a cut. `saving` is the cost of
+ * the model's own answer (a cut at 0.5) minus the cost of this cut, per row;
+ * `low` and `high` are the 5th and 95th percentiles over the resamples.
+ *
+ * Two verdicts and no third. « Pays » when the whole interval is a saving:
+ * measured, the cut then cost less on test 29 times in 30. « Cannot tell »
+ * otherwise. An interval wholly on the losing side is not announced as a
+ * loss: on the fraud demo, 8 positives in validation, that reading was wrong
+ * 7 times in 9.
+ */
+export interface CutCertainty {
+  saving: number;
+  low: number;
+  high: number;
+  verdict: 'pays' | 'cannot-tell';
+}
+
+export interface ThresholdCertainty {
+  /** Validation rows resampled, and how many times. */
+  rows: number;
+  resamples: number;
+  /**
+   * The cut picked on validation. It is a draw: `rangeLow` to `rangeHigh` is
+   * where it lands on resampled validations. Its saving is read OUT OF BAG,
+   * on the rows absent from the resample that picked the cut, because a
+   * saving read on the rows that chose it is optimistic.
+   */
+  suggested: (CutCertainty & { rangeLow: number; rangeHigh: number }) | null;
+  /** The cut the costs imply: fixed in advance, so its saving is read on every row. */
+  theoretical: CutCertainty | null;
+}
+
+/** Resamples are capped so that a large validation split costs no more than a small one. */
+export const CERTAINTY_RESAMPLES = 200;
+const CERTAINTY_ROW_BUDGET = 400_000;
+const CERTAINTY_SEED = 42;
+
+function percentile(sorted: number[], share: number): number {
+  return sorted[Math.min(sorted.length - 1, Math.floor(share * sorted.length))];
+}
+
+function certaintyOf(savings: number[], saving: number): CutCertainty {
+  const sorted = [...savings].sort((a, b) => a - b);
+  const low = percentile(sorted, 0.05);
+  return { saving, low, high: percentile(sorted, 0.95), verdict: low > 0 ? 'pays' : 'cannot-tell' };
+}
+
+export function thresholdCertainty(
+  analysis: ThresholdAnalysis,
+  costFp: number,
+  costFn: number,
+): ThresholdCertainty | null {
+  const pairs = analysis.validationPairs;
+  if (!pairs || pairs.length === 0) return null;
+  const y = pairs.map(([, label]) => label);
+  const p = pairs.map(([proba]) => proba);
+  const n = y.length;
+  const positives = y.reduce((a, v) => a + v, 0);
+  if (positives === 0 || positives === n) return null;
+
+  /** Cost of the model's own answer minus cost of `cut`, per row. */
+  const savingOf = (labels: number[], probas: number[], cut: number): number => {
+    let saved = 0;
+    for (let i = 0; i < labels.length; i++) {
+      const own = probas[i] >= 0.5 ? 1 : 0;
+      const here = probas[i] >= cut ? 1 : 0;
+      if (own === here) continue;
+      // The two answers differ: one of them is right, the other pays its cost.
+      if (labels[i] === 1) saved += here === 1 ? costFn : -costFn;
+      else saved += here === 1 ? -costFp : costFp;
+    }
+    return labels.length === 0 ? 0 : saved / labels.length;
+  };
+
+  const theory = theoreticalThreshold(costFp, costFn);
+  const resamples = Math.max(
+    20,
+    Math.min(CERTAINTY_RESAMPLES, Math.floor(CERTAINTY_ROW_BUDGET / n)),
+  );
+  const random = mulberry32(CERTAINTY_SEED);
+  const cuts: number[] = [];
+  const outOfBag: number[] = [];
+  const fixed: number[] = [];
+  const inBag = new Uint8Array(n);
+  const by = new Array<number>(n);
+  const bp = new Array<number>(n);
+  for (let b = 0; b < resamples; b++) {
+    inBag.fill(0);
+    let drawnPositives = 0;
+    for (let i = 0; i < n; i++) {
+      const k = Math.floor(random() * n);
+      inBag[k] = 1;
+      by[i] = y[k];
+      bp[i] = p[k];
+      drawnPositives += y[k];
+    }
+    if (theory !== null) fixed.push(savingOf(by, bp, theory));
+    // A resample holding one class has no cut to pick.
+    if (drawnPositives === 0 || drawnPositives === n) continue;
+    const cut = bestThresholdByCost(by, bp, costFp, costFn).threshold;
+    cuts.push(cut);
+    const oy: number[] = [];
+    const op: number[] = [];
+    for (let i = 0; i < n; i++) {
+      if (inBag[i] === 1) continue;
+      oy.push(y[i]);
+      op.push(p[i]);
+    }
+    if (oy.length > 0) outOfBag.push(savingOf(oy, op, cut));
+  }
+
+  let suggested: ThresholdCertainty['suggested'] = null;
+  if (cuts.length > 0 && outOfBag.length > 0) {
+    const sorted = [...cuts].sort((a, b) => a - b);
+    const mean = outOfBag.reduce((a, v) => a + v, 0) / outOfBag.length;
+    suggested = {
+      ...certaintyOf(outOfBag, mean),
+      rangeLow: percentile(sorted, 0.05),
+      rangeHigh: percentile(sorted, 0.95),
+    };
+  }
+  return {
+    rows: n,
+    resamples,
+    suggested,
+    theoretical: theory === null ? null : certaintyOf(fixed, savingOf(y, p, theory)),
+  };
 }

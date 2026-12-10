@@ -23,6 +23,20 @@ test('fraud: the decision threshold bends to the cost matrix and joins the run',
 
   // A missed fraud costs 10× a false alarm → the optimal cut drops.
   await page.getByLabel('Missed case cost (FN)').fill('10');
+
+  // V79: each suggestion says how sure the validation rows are of it. The one
+  // picked on validation shows where it lands on resampled rows; the one the
+  // costs imply, 1 / (1 + 10), is picked on no row.
+  await expect(page.getByTestId('threshold-certainty-suggested')).toContainText('lands between');
+  await expect(page.getByTestId('threshold-certainty-suggested')).toContainText(
+    /The validation says it pays\.|it cannot tell\./,
+  );
+  await expect(page.getByTestId('threshold-certainty-theory')).toContainText(
+    'Implied by the costs alone: 0.09',
+  );
+  await expect(page.getByTestId('threshold-certainty-method')).toContainText('resamples of');
+  await page.getByTestId('threshold-theory').click();
+  await expect(page.getByTestId('threshold-value')).toHaveText('0.09');
   await page.getByTestId('threshold-best').click();
   const chosen = await page.getByTestId('threshold-value').textContent();
   expect(chosen).not.toBe('0.50');

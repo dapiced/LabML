@@ -6,6 +6,10 @@ entry per wave, newest first; the first six waves (V1–V6, the MVP) predate the
 are recorded in PLAN.md §B and §J. Each entry carries the opening sentence of its row and
 the reason the wave was built.
 
+## V79 — A suggested threshold that says how sure it is
+
+G11.
+
 ## V78 — A recipe that replays as it was fitted
 
 The recipe half of G10.

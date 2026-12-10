@@ -581,7 +581,17 @@
         "cost": "coût total",
         "note": "Une probabilité n’est pas une décision. Au-dessus du seuil, la ligne est marquée « positive » — le déplacer échange des fausses alertes contre des cas manqués, et le bon échange dépend de ce que chaque erreur VOUS coûte. Le point sur la courbe est votre choix courant ; il est sauvegardé avec le run.",
         "focusClass": "Classe lue contre toutes les autres",
-        "oneVsRestNote": "Un-contre-tous : ceci lit à quel point le modèle sépare « {{class}} » de toutes les autres classes. Ce n'est pas une règle de décision multiclasse complète — deux classes peuvent dépasser leur seuil, et rien ici ne dit laquelle l'emporterait."
+        "oneVsRestNote": "Un-contre-tous : ceci lit à quel point le modèle sépare « {{class}} » de toutes les autres classes. Ce n'est pas une règle de décision multiclasse complète — deux classes peuvent dépasser leur seuil, et rien ici ne dit laquelle l'emporterait.",
+        "theoryForCosts": "Impliqué par les seuls coûts : {{threshold}}",
+        "certaintyRange": "Sur des lignes de validation rééchantillonnées, ce seuil tombe entre {{low}} et {{high}}.",
+        "certaintySaving": "Économie estimée face à la réponse du modèle : {{saving}} pour 100 lignes, entre {{low}} et {{high}}.",
+        "certaintyPays": "La validation dit que ça paie.",
+        "certaintyCannotTell_one": "Avec {{count, number}} ligne de validation, elle ne peut pas le dire.",
+        "certaintyCannotTell_other": "Avec {{count, number}} lignes de validation, elle ne peut pas le dire.",
+        "theoryNote": "Ce seuil n'est choisi sur aucune ligne : il découle des deux coûts, et n'est juste que dans la mesure où les probabilités sont calibrées, ce que montre la courbe de calibrage.",
+        "theoryNoValidation": "Pas de découpe de validation contenant les deux classes : ce que ce seuil économise ne peut pas être estimé avant le tableau de test ci-dessous.",
+        "certaintyMethod_one": "Estimations : {{resamples, number}} rééchantillonnages de {{count, number}} ligne de validation ; le seuil choisi sur la validation est évalué sur les lignes absentes de chaque rééchantillon.",
+        "certaintyMethod_other": "Estimations : {{resamples, number}} rééchantillonnages de {{count, number}} lignes de validation ; le seuil choisi sur la validation est évalué sur les lignes absentes de chaque rééchantillon."
       },
       "multiclassDecision": {
         "title": "Décisions multiclasses",

@@ -1,11 +1,17 @@
 import { Scale } from 'lucide-react';
+import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Eyebrow } from '@/components/ui/eyebrow';
 import { useLabStore } from '@/features/ml/lab-store';
 import { thresholdMetrics } from '@/features/ml/train/threshold';
-import { suggestThreshold } from '@/features/ml/train/threshold-analysis';
+import {
+  suggestThreshold,
+  theoreticalThreshold,
+  thresholdCertainty,
+  type CutCertainty,
+} from '@/features/ml/train/threshold-analysis';
 
 /**
  * Imbalance tools for binary runs: a probability is not a decision — the
@@ -17,6 +23,14 @@ export function ThresholdPanel() {
   const setThresholdClass = useLabStore((s) => s.setThresholdClass);
   const choice = useLabStore((s) => s.thresholdChoice);
   const chooseThreshold = useLabStore((s) => s.chooseThreshold);
+  // V79: resampling the validation rows is not free, and only the costs and
+  // the pairs change it: the slider must not pay for it on every move.
+  const costFp = choice.costFp;
+  const costFn = choice.costFn;
+  const certainty = useMemo(
+    () => (analysis ? thresholdCertainty(analysis, costFp, costFn) : null),
+    [analysis, costFp, costFn],
+  );
   if (!analysis) return null;
 
   const lang = i18n.resolvedLanguage ?? 'en';
@@ -26,6 +40,22 @@ export function ThresholdPanel() {
   const atDefault = thresholdMetrics(y, p, 0.5, choice.costFp, choice.costFn);
   // V53: picked on validation; the table below then measures it on test.
   const suggested = suggestThreshold(analysis, choice.costFp, choice.costFn);
+  // V79: the cut the two costs imply, picked on no row at all.
+  const theory = theoreticalThreshold(choice.costFp, choice.costFn);
+  const per100 = (v: number) =>
+    (v * 100).toLocaleString(lang, { maximumFractionDigits: 1, signDisplay: 'negative' });
+  /** What the validation can say of one cut: an estimate, its interval, and one of two verdicts. */
+  const sayCertainty = (cut: CutCertainty, rows: number) =>
+    [
+      t('ml.lab.threshold.certaintySaving', {
+        saving: per100(cut.saving),
+        low: per100(cut.low),
+        high: per100(cut.high),
+      }),
+      cut.verdict === 'pays'
+        ? t('ml.lab.threshold.certaintyPays')
+        : t('ml.lab.threshold.certaintyCannotTell', { count: rows }),
+    ].join(' ');
   const pct = (v: number) => (v * 100).toLocaleString(lang, { maximumFractionDigits: 1 });
 
   const prPath = analysis.pr.points
@@ -245,6 +275,16 @@ export function ThresholdPanel() {
                 {t('ml.lab.threshold.bestForCosts', { threshold: suggested.toFixed(2) })}
               </Button>
             )}
+            {theory !== null && (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => chooseThreshold({ threshold: theory })}
+                data-testid="threshold-theory"
+              >
+                {t('ml.lab.threshold.theoryForCosts', { threshold: theory.toFixed(2) })}
+              </Button>
+            )}
           </div>
           <p className="max-w-sm text-xs text-muted" data-testid="threshold-suggestion-note">
             {t(
@@ -254,6 +294,38 @@ export function ThresholdPanel() {
             )}
           </p>
 
+          {/* V79: how sure each suggestion is. The one picked on validation is a
+              draw, shown with where it lands on resampled rows; the one the costs
+              imply is fixed, and says what it rests on. */}
+          {certainty?.suggested && suggested !== null && (
+            <p className="max-w-sm text-xs text-muted" data-testid="threshold-certainty-suggested">
+              {t('ml.lab.threshold.bestForCosts', { threshold: suggested.toFixed(2) })}
+              {'. '}
+              {t('ml.lab.threshold.certaintyRange', {
+                low: certainty.suggested.rangeLow.toFixed(2),
+                high: certainty.suggested.rangeHigh.toFixed(2),
+              })}{' '}
+              {sayCertainty(certainty.suggested, certainty.rows)}
+            </p>
+          )}
+          {theory !== null && (
+            <p className="max-w-sm text-xs text-muted" data-testid="threshold-certainty-theory">
+              {t('ml.lab.threshold.theoryForCosts', { threshold: theory.toFixed(2) })}
+              {'. '}
+              {certainty?.theoretical
+                ? sayCertainty(certainty.theoretical, certainty.rows)
+                : t('ml.lab.threshold.theoryNoValidation')}{' '}
+              {t('ml.lab.threshold.theoryNote')}
+            </p>
+          )}
+          {certainty && (
+            <p className="max-w-sm text-xs text-muted" data-testid="threshold-certainty-method">
+              {t('ml.lab.threshold.certaintyMethod', {
+                count: certainty.rows,
+                resamples: certainty.resamples,
+              })}
+            </p>
+          )}
           <table className="w-full max-w-sm text-left text-xs" data-testid="threshold-metrics">
             <thead>
               <tr className="border-b border-line text-muted">

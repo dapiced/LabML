@@ -581,7 +581,17 @@
         "cost": "total cost",
         "note": "A probability is not a decision. Above the threshold the row is flagged “positive” — moving it trades false alarms against missed cases, and the right trade depends on what each mistake costs YOU. The dot on the curve is your current choice; it is saved with the run.",
         "focusClass": "Class read against all others",
-        "oneVsRestNote": "One-vs-rest: this reads how well the model separates « {{class}} » from every other class. It is not a complete multiclass decision rule — two classes can both clear their thresholds, and nothing here says which would win."
+        "oneVsRestNote": "One-vs-rest: this reads how well the model separates « {{class}} » from every other class. It is not a complete multiclass decision rule — two classes can both clear their thresholds, and nothing here says which would win.",
+        "theoryForCosts": "Implied by the costs alone: {{threshold}}",
+        "certaintyRange": "On resampled validation rows, this threshold lands between {{low}} and {{high}}.",
+        "certaintySaving": "Estimated saving against the model's own answer: {{saving}} per 100 rows, between {{low}} and {{high}}.",
+        "certaintyPays": "The validation says it pays.",
+        "certaintyCannotTell_one": "With {{count, number}} validation row, it cannot tell.",
+        "certaintyCannotTell_other": "With {{count, number}} validation rows, it cannot tell.",
+        "theoryNote": "This threshold is picked on no row: it follows from the two costs, and is right only as far as the probabilities are calibrated, which the calibration curve shows.",
+        "theoryNoValidation": "No validation split holding both classes: what this threshold saves cannot be estimated before the test table below.",
+        "certaintyMethod_one": "Estimates: {{resamples, number}} resamples of {{count, number}} validation row; the threshold picked on validation is priced on the rows left out of each resample.",
+        "certaintyMethod_other": "Estimates: {{resamples, number}} resamples of {{count, number}} validation rows; the threshold picked on validation is priced on the rows left out of each resample."
       },
       "multiclassDecision": {
         "title": "Multiclass decisions",
