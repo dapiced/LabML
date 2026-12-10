@@ -8,17 +8,17 @@ summary: What LabML reads, what it writes, and the exact shape of the model mani
 
 ## What can come in
 
-| Format               | Where               | Notes                                                 |
-| -------------------- | ------------------- | ----------------------------------------------------- |
-| CSV                  | everywhere          | delimiter detected by evidence; comma, semicolon, tab |
-| TSV                  | everywhere          | a special case of the above                           |
-| Excel (.xlsx)        | ML Lab, Data Studio | first sheet, first row as header                      |
-| Parquet              | SQL console         | read by DuckDB                                        |
-| JSON                 | SQL console         | array of objects                                      |
-| LabML model (.json)  | ML Lab              | an export, re-imported — see below                    |
-| LabML recipe (.json) | Data Studio         | an exported recipe, replayed with its fitted values   |
-| LabML backup (.json) | ML Lab              | runs, ledger, kept datasets: merged, see below        |
-| Image                | vision              | JPEG, PNG, WebP — whatever the browser decodes        |
+| Format               | Where               | Notes                                                                |
+| -------------------- | ------------------- | -------------------------------------------------------------------- |
+| CSV                  | everywhere          | delimiter detected by evidence; comma, semicolon, tab                |
+| TSV                  | everywhere          | a special case of the above                                          |
+| Excel (.xlsx)        | ML Lab, Data Studio | first sheet, first row as header; in SQL through the table `cleaned` |
+| Parquet              | SQL console         | read by DuckDB                                                       |
+| JSON                 | SQL console         | array of objects                                                     |
+| LabML model (.json)  | ML Lab              | an export, re-imported — see below                                   |
+| LabML recipe (.json) | Data Studio         | an exported recipe, replayed with its fitted values                  |
+| LabML backup (.json) | ML Lab              | runs, ledger, kept datasets: merged, see below                       |
+| Image                | vision              | JPEG, PNG, WebP — whatever the browser decodes                       |
 
 ### Encoding and decimal separator
 

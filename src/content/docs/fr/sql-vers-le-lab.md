@@ -9,9 +9,10 @@ summary: Filtrer, joindre ou agréger en SQL, puis entraîner sur le résultat �
 ## Le geste
 
 1. Ouvrez le [Data Studio](/data) et chargez un fichier.
-2. Dans la **console SQL**, écrivez votre requête. Le dataset actif est
-   interrogeable par son nom, et vous pouvez attacher d'autres fichiers — CSV,
-   Parquet ou JSON.
+2. Dans la **console SQL**, écrivez votre requête. Deux tables s'y trouvent :
+   `dataset`, le fichier tel que vous l'avez déposé, et `cleaned`, la table que
+   le Data Studio tient après sa propre lecture, une jointure et la recette.
+   Vous pouvez attacher d'autres fichiers : CSV, Parquet ou JSON.
 3. Une fois le résultat correct, cliquez sur **Envoyer au ML Lab**.
 
 Le résultat devient le dataset actif du laboratoire. Rien n'est écrit sur
@@ -53,6 +54,22 @@ de la marque que la console affiche pour lui, ce qui transformait une colonne
 numérique en texte. Mesuré après la correction : les 590 lignes arrivent, et un
 simple `SELECT *` sur chacune des six démos du labo redonne les mêmes lignes,
 les mêmes colonnes et les mêmes types inférés que le fichier lui-même.
+
+## Quelle table interroger
+
+Pour entraîner sur ce que la recette a produit, interrogez `cleaned` : c'est la
+table que le bouton « Ouvrir dans le ML Lab » de la recette enverrait, avec le
+SQL en plus. Pour vérifier ce que dit le fichier lui-même, interrogez
+`dataset`. Les deux tiennent dans une même requête, ce qui est le moyen le plus
+court de voir ce que la recette a fait :
+
+```sql
+SELECT (SELECT COUNT(*) FROM dataset) AS tel_que_depose, COUNT(*) AS nettoye FROM cleaned
+```
+
+Un fichier ajouté à la console est lu par DuckDB, comme `dataset` : une virgule
+décimale y reste du texte. Chargez-le plutôt dans le Data Studio si
+l'application doit le lire.
 
 ## Le coût, annoncé
 

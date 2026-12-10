@@ -25,6 +25,11 @@ export interface SqlEngine {
   readonly flavour: 'eh' | 'mvp';
   /** Makes a file readable by SQL under `name`; the bytes stay in the tab. */
   register(name: string, bytes: Uint8Array): Promise<void>;
+  /**
+   * V80: frees a registered file. A table built from one keeps its rows; the
+   * bytes it was read from would otherwise stay in the Wasm heap.
+   */
+  drop(name: string): Promise<void>;
   run(sql: string, cap: number): Promise<SqlTable>;
   /**
    * V40: runs a query and returns the result as Parquet bytes. Nearly free
@@ -77,6 +82,9 @@ export async function openEngine(): Promise<SqlEngine> {
     flavour,
     async register(name, bytes) {
       await db.registerFileBuffer(name, bytes);
+    },
+    async drop(name) {
+      await db.dropFile(name).catch(() => undefined);
     },
     async run(sql, cap) {
       // Arrow's own types are structurally loose here; the narrow shapes we

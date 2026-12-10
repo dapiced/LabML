@@ -242,6 +242,8 @@ self.onmessage = async (event: MessageEvent<DataWorkerRequest>) => {
         purpose: request.purpose,
         name: `${base}-clean.csv`,
         content: cleanedCsv(),
+        rows: cleanedColumns[0]?.length ?? 0,
+        columns: cleanedHeader.length,
       });
     }
   } catch (error) {

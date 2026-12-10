@@ -28,6 +28,17 @@ describe('formatCell', () => {
     expect(formatCell(new Uint8Array([1, 255]))).toBe('0x01ff');
   });
 
+  it('paints a 128-bit sum as its digits (V80)', () => {
+    // What Arrow hands back for SUM over integers: words, with a toJSON that quotes.
+    const sum = Object.assign(new Uint32Array([287, 0, 0, 0]), {
+      toString: () => '287',
+      toJSON: () => '"287"',
+    });
+    expect(formatCell(sum)).toBe('287');
+    // Bytes keep their own rendering.
+    expect(formatCell(new Uint8Array([1, 255]))).toBe('0x01ff');
+  });
+
   it('survives a struct holding a BigInt', () => {
     expect(formatCell({ n: 1n, s: 'x' })).toBe('{"n":"1","s":"x"}');
   });

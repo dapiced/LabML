@@ -224,7 +224,10 @@ _The index is built at compile time and queried in the tab — typing here sends
   no correct answer is lost.
 - **Analytical SQL** (`/data`): a real OLAP engine — DuckDB-Wasm, MIT, self-hosted and
   single-threaded — queries the loaded file in the browser, plus any CSV, **Parquet** or
-  JSON attached in the session. A result exports to CSV or Parquet, or moves to the ML Lab,
+  JSON attached in the session. Two tables are ready: `dataset`, the file as it was
+  dropped and as DuckDB reads it, and `cleaned`, the table the Data Studio holds after its
+  own reading, a join and the recipe, so a decimal comma, a windows-1252 file or an Excel
+  sheet can be queried too. A result exports to CSV or Parquet, or moves to the ML Lab,
   in one click, written by the engine itself: every row of it, not the 200 the console paints;
   SQL errors show DuckDB's own message. The engine is pinned to 1.28.0 for a measured
   reason: from 1.29 its binaries exceed Cloudflare's 25 MiB per-file limit.
@@ -300,7 +303,7 @@ Wikimedia Commons), the portrait is NASA, public domain._
   a doc page carries its whole article, in English until the app mounts); Lighthouse
   mobile ≈ 0.99 on `/ml` under real throttling. Heavy dependencies (Dexie, SheetJS, ONNX
   Runtime) load lazily.
-- **Quality bar.** 1541 unit tests and 154 Playwright end-to-end tests across six
+- **Quality bar.** 1552 unit tests and 156 Playwright end-to-end tests across six
   projects — desktop, a phone viewport in English and in French, the desktop in French,
   dark mode, and Cloudflare Pages' own routing emulated by `wrangler pages dev` (a real
   404, the security headers as served) — covering offline PWA, a fake webcam, a
@@ -424,8 +427,8 @@ stopping for the boosting, measured and not built (V67), counterfactuals (V68), 
 result that reaches the lab whole instead of its first 200 rows (V69), and twin columns
 flagged before training (V70), a count of the cells the lab fills in (V71), a tooling
 wave that closes what the compiler and the suite can close (V72), a ranking on the
-quality of the probabilities, log loss or Brier (V73), a forecast band sized step by step (V74), decisions that travel with the export (V75), a backup of what the browser holds (V76), dates read in one order per column (V77), a cleaning recipe that replays the values it was fitted on (V78), and a suggested threshold that says how sure it is (V79). Proposed,
-none scheduled: two items listed in PLAN.md (the rest of the tooling, and SQL over the cleaned table). The consented generative chat (V12) stays
+quality of the probabilities, log loss or Brier (V73), a forecast band sized step by step (V74), decisions that travel with the export (V75), a backup of what the browser holds (V76), dates read in one order per column (V77), a cleaning recipe that replays the values it was fitted on (V78), a suggested threshold that says how sure it is (V79), and a SQL console that reads the cleaned table next to the original file (V80). Proposed,
+none scheduled: one item listed in PLAN.md (the rest of the tooling). The consented generative chat (V12) stays
 postponed by product decision. No wave starts without an explicit launch command. The full plan, delivery log and design decisions live in
 [PLAN.md](PLAN.md); [CHANGELOG.md](CHANGELOG.md) is extracted from it — one entry per
 wave, newest first — by `npm run changelog`, and a test fails when the two disagree.

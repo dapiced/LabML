@@ -33,6 +33,10 @@ export function formatCell(value: unknown): string {
   if (value instanceof Date) return value.toISOString();
   if (value instanceof Uint8Array)
     return `0x${[...value.slice(0, 8)].map((b) => b.toString(16).padStart(2, '0')).join('')}${value.length > 8 ? '…' : ''}`;
+  // V80: a 128-bit integer, which is what SUM gives over a column of integers,
+  // arrives as Arrow's big number: a typed array of words whose toJSON is a
+  // quoted string. Through the branch below, `SUM(quantity)` painted "\"287\"".
+  if (ArrayBuffer.isView(value)) return String(value);
   if (typeof value === 'object') {
     // Arrow nests structs, lists and decimals; their toString is more useful
     // than "[object Object]", and JSON.stringify would throw on a BigInt.
