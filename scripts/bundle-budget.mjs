@@ -32,11 +32,12 @@ import { pathToFileURL } from 'node:url';
  * under its 1,290,000 and the date section of the formats page, with its
  * mentions in the two references and the limits, in both languages, adds
  * 16,557: articles again, no code on its initial path. Same rule, about 5 %.
- * Measured 10/12/2026 (V83): 696,005 / 693,062 / 732,569 / 1,368,655. The wave
+ * Measured 10/12/2026 (V83): 696,005 / 693,062 / 732,569 / 1,369,560. The wave
  * adds 1,335 bytes to each page, the four sentences of the threshold panel in
  * both languages. The docs page was 3,661 bytes under its 1,365,000 and gains
- * 5,981 more than the others: the paragraph on flagging nothing in the two
- * references and a row of the limits. Articles, no code. Same rule, about 5 %.
+ * 6,886 more than the others: the paragraph on flagging nothing in the two
+ * references, a row of the limits and the bounds of a cut on the formats page.
+ * Articles, no code. Same rule, about 5 %.
  *
  * @type {Record<string, number>}
  */

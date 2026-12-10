@@ -303,7 +303,7 @@ Wikimedia Commons), the portrait is NASA, public domain._
   a doc page carries its whole article, in English until the app mounts); Lighthouse
   mobile ≈ 0.99 on `/ml` under real throttling. Heavy dependencies (Dexie, SheetJS, ONNX
   Runtime) load lazily.
-- **Quality bar.** 1629 unit tests and 158 Playwright end-to-end tests across six
+- **Quality bar.** 1630 unit tests and 158 Playwright end-to-end tests across six
   projects — desktop, a phone viewport in English and in French, the desktop in French,
   dark mode, and Cloudflare Pages' own routing emulated by `wrangler pages dev` (a real
   404, the security headers as served) — covering offline PWA, a fake webcam, a
