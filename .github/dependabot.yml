@@ -1,5 +1,11 @@
 version: 2
 
+# No `labels:` key on purpose. A custom list replaces Dependabot's defaults, and a
+# label that does not exist in the repository is silently dropped: the
+# `dependencies` label configured before was never created here, so no Dependabot
+# PR carried a label. Without the key, Dependabot applies `dependencies` plus the
+# ecosystem label (`javascript`, `github_actions`) and creates them when missing.
+
 updates:
   - package-ecosystem: npm
     directory: /
@@ -9,14 +15,15 @@ updates:
       time: '08:00'
       timezone: America/Toronto
     open-pull-requests-limit: 10
-    labels:
-      - dependencies
+    # A release is only proposed once it has been public for five days, so a
+    # compromised or yanked version has time to be caught upstream. Version
+    # updates only: security updates are never delayed.
+    cooldown:
+      default-days: 5
+    # A dependency goes into the FIRST group it matches, so the order matters:
+    # react comes first to keep `@types/react*` (dev dependencies) with react.
+    # Majors match no group and keep a PR of their own, to be read one by one.
     groups:
-      development-dependencies:
-        dependency-type: development
-        update-types:
-          - minor
-          - patch
       react:
         patterns:
           - react
@@ -26,6 +33,22 @@ updates:
         update-types:
           - minor
           - patch
+      production-dependencies:
+        dependency-type: production
+        update-types:
+          - minor
+          - patch
+      development-dependencies:
+        dependency-type: development
+        update-types:
+          - minor
+          - patch
+      # Security fixes, mostly in transitive dev dependencies, arrive together
+      # in one PR instead of one PR per package.
+      security:
+        applies-to: security-updates
+        patterns:
+          - '*'
     ignore:
       - dependency-name: '@duckdb/duckdb-wasm'
         versions:
@@ -48,8 +71,8 @@ updates:
       time: '08:30'
       timezone: America/Toronto
     open-pull-requests-limit: 5
-    labels:
-      - dependencies
+    cooldown:
+      default-days: 5
     groups:
       actions-minor-and-patch:
         patterns:
