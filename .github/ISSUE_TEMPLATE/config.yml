@@ -1,0 +1,12 @@
+# Forms only: a blank issue skips the questions triage depends on.
+blank_issues_enabled: false
+contact_links:
+  - name: Report a security vulnerability
+    url: https://github.com/dapiced/LabML/security/advisories/new
+    about: Private report, never a public issue.
+  - name: What LabML does not do, and why
+    url: https://app.dominicdapice.com/docs/limites
+    about: Read this before asking for a feature. Several were refused on purpose.
+  - name: Every refusal LabML can raise
+    url: https://app.dominicdapice.com/docs/refus
+    about: A named refusal is a choice, not a bug. This page says how to unblock each one.

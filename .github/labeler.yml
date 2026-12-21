@@ -1,0 +1,56 @@
+# Labels a pull request by the paths it changes (.github/workflows/labeler.yml).
+# Create a label in the repository before adding it here: a label missing
+# from the repository is created on the fly, grey and without a description.
+
+ci:
+  - changed-files:
+      - any-glob-to-any-file:
+          - .github/**
+          - .husky/**
+          - lighthouserc.json
+          - scripts/bundle-budget.mjs
+
+dependencies:
+  - changed-files:
+      - any-glob-to-any-file:
+          - package.json
+          - package-lock.json
+          - .nvmrc
+
+documentation:
+  - changed-files:
+      - any-glob-to-any-file:
+          - src/content/docs/**
+          - src/features/docs/**
+          - docs/**
+          - README.md
+          - NOTICE
+
+i18n:
+  - changed-files:
+      - any-glob-to-any-file:
+          - src/locales/**
+
+tests:
+  - changed-files:
+      - any-glob-to-any-file:
+          - e2e/**
+          - tests/**
+          - '**/*.test.ts'
+          - '**/*.test.tsx'
+          - playwright.config.ts
+
+'area: ml':
+  - changed-files:
+      - any-glob-to-any-file:
+          - src/features/ml/**
+
+'area: data':
+  - changed-files:
+      - any-glob-to-any-file:
+          - src/features/data/**
+
+'area: ai':
+  - changed-files:
+      - any-glob-to-any-file:
+          - src/features/ai/**

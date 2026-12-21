@@ -1,0 +1,50 @@
+name: Stale issues
+
+# Marks an issue with no activity for 90 days, then closes it 30 days later
+# if nothing happens. Any comment or update removes the mark and restarts the
+# count. Pull requests are left alone, and so are issues with an assignee, a
+# milestone or one of the exempt labels.
+on:
+  schedule:
+    # Once a night, in UTC: 08:23 UTC is 3:23 in Montréal in winter (EST)
+    # and 4:23 in summer (EDT).
+    - cron: '23 8 * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: stale
+  cancel-in-progress: false
+
+jobs:
+  stale:
+    name: Mark and close inactive issues
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      # Label, comment on and close issues.
+      issues: write
+      # Delete the action's own state cache between runs.
+      actions: write
+    steps:
+      - uses: actions/stale@4391f3da665fdf50b6810c1a66712fb9ba21aa93 # v11.0.0
+        with:
+          days-before-issue-stale: 90
+          days-before-issue-close: 30
+          days-before-pr-stale: -1
+          days-before-pr-close: -1
+          stale-issue-label: stale
+          exempt-issue-labels: pinned,accessibility,help wanted,good first issue
+          exempt-all-issue-milestones: true
+          exempt-all-issue-assignees: true
+          close-issue-reason: not_planned
+          stale-issue-message: |
+            This issue has had no activity for 90 days. It will be closed in 30 days unless someone comments or updates it. A maintainer can add the `pinned` label to keep it open.
+
+            Ce ticket est inactif depuis 90 jours. Il sera fermé dans 30 jours sans commentaire ni mise à jour. Un mainteneur peut ajouter le label `pinned` pour le garder ouvert.
+          close-issue-message: |
+            Closed after 120 days without activity. If it still matters, comment here and a maintainer will reopen it.
+
+            Fermé après 120 jours sans activité. S'il est toujours d'actualité, commentez ici et un mainteneur le rouvrira.
+          operations-per-run: 60

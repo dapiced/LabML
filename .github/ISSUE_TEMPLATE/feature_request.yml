@@ -1,0 +1,51 @@
+name: Feature request
+description: Suggest an improvement or a new capability.
+title: '[Feature]: '
+labels:
+  - enhancement
+body:
+  - type: markdown
+    attributes:
+      value: |
+        You can write in English or in French. Vous pouvez écrire en français ou en anglais.
+
+        Some ideas were refused on purpose, with the reason written down: an AutoML mode, a tenth model family, model-based imputation, tabular deep learning, telemetry, a spreadsheet-style cell editor. See [What LabML does not do, and why](https://app.dominicdapice.com/docs/limites) before proposing one of them again, and bring a new reason if you do.
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Data Studio (import, cleaning, SQL)
+        - ML Lab (training, evaluation, comparison)
+        - AI (vision, chat)
+        - Documentation
+        - Installation, offline mode, backup
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: The problem
+      description: What you are trying to do, and what stops you today.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What you propose
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives you considered
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before submitting
+      options:
+        - label: I read the limits page and this is not one of the refused features, or I give a new reason.
+          required: true
+        - label: The proposal keeps everything in the browser, with no data sent anywhere.
+          required: true

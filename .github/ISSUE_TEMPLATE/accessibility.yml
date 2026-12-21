@@ -1,0 +1,42 @@
+name: Accessibility barrier
+description: Something stops or slows you down with a screen reader, the keyboard, zoom, contrast or another assistive setup.
+title: '[A11y]: '
+labels:
+  - accessibility
+body:
+  - type: markdown
+    attributes:
+      value: You can write in English or in French. Vous pouvez écrire en français ou en anglais.
+  - type: textarea
+    id: barrier
+    attributes:
+      label: The barrier
+      description: Where it happens and what you cannot do.
+    validations:
+      required: true
+  - type: input
+    id: assistive
+    attributes:
+      label: Assistive technology
+      placeholder: e.g. NVDA 2026.1 with Firefox, VoiceOver on iOS, keyboard only, 200% zoom
+    validations:
+      required: true
+  - type: dropdown
+    id: theme
+    attributes:
+      label: Theme
+      options:
+        - Light
+        - Dark
+        - Both
+  - type: dropdown
+    id: language
+    attributes:
+      label: Interface language
+      options:
+        - English
+        - Français
+  - type: textarea
+    id: expected
+    attributes:
+      label: What would work for you
