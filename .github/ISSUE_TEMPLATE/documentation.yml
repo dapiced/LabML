@@ -1,0 +1,46 @@
+name: Documentation
+description: A page is wrong, unclear, missing, or differs between English and French.
+title: '[Docs]: '
+labels:
+  - documentation
+body:
+  - type: markdown
+    attributes:
+      value: You can write in English or in French. Vous pouvez écrire en français ou en anglais.
+  - type: input
+    id: page
+    attributes:
+      label: Page
+      description: The address of the page, or its title.
+      placeholder: https://app.dominicdapice.com/docs/...
+    validations:
+      required: true
+  - type: dropdown
+    id: language
+    attributes:
+      label: Language of the page
+      options:
+        - English
+        - Français
+        - Both
+    validations:
+      required: true
+  - type: dropdown
+    id: kind
+    attributes:
+      label: Kind of problem
+      options:
+        - Wrong or out of date
+        - Unclear
+        - Missing
+        - English and French say different things
+        - Broken link
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: Details
+      description: Quote the passage if you can, and say what it should say.
+    validations:
+      required: true
