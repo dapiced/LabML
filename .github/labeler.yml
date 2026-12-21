@@ -1,6 +1,6 @@
 # Labels a pull request by the paths it changes (.github/workflows/labeler.yml).
-# Every label here must already exist in the repository: the workflow has no
-# `issues: write`, so it cannot create one and fails if one is missing.
+# Create a label in the repository before adding it here: a label missing
+# from the repository is created on the fly, grey and without a description.
 
 ci:
   - changed-files:
