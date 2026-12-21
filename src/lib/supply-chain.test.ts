@@ -30,15 +30,23 @@ describe('supply-chain automation', () => {
             timezone: 'America/Toronto',
           },
           'open-pull-requests-limit': 10,
-          labels: ['dependencies'],
+          cooldown: { 'default-days': 5 },
           groups: {
+            react: {
+              patterns: ['react', 'react-dom', '@types/react', '@types/react-dom'],
+              'update-types': ['minor', 'patch'],
+            },
+            'production-dependencies': {
+              'dependency-type': 'production',
+              'update-types': ['minor', 'patch'],
+            },
             'development-dependencies': {
               'dependency-type': 'development',
               'update-types': ['minor', 'patch'],
             },
-            react: {
-              patterns: ['react', 'react-dom', '@types/react', '@types/react-dom'],
-              'update-types': ['minor', 'patch'],
+            security: {
+              'applies-to': 'security-updates',
+              patterns: ['*'],
             },
           },
           ignore: [
@@ -66,7 +74,7 @@ describe('supply-chain automation', () => {
             timezone: 'America/Toronto',
           },
           'open-pull-requests-limit': 5,
-          labels: ['dependencies'],
+          cooldown: { 'default-days': 5 },
           groups: {
             'actions-minor-and-patch': {
               patterns: ['*'],
@@ -76,6 +84,14 @@ describe('supply-chain automation', () => {
         },
       ],
     });
+    // A dependency goes into the first group it matches: react must come before
+    // development-dependencies, or @types/react leaves the react group.
+    expect(Object.keys(dependabot.updates[0].groups)).toEqual([
+      'react',
+      'production-dependencies',
+      'development-dependencies',
+      'security',
+    ]);
   });
 
   it('runs CodeQL for pull requests, main, and a weekly schedule with narrow permissions', () => {
