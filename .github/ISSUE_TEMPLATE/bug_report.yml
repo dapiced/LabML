@@ -1,0 +1,84 @@
+name: Bug report
+description: Something in LabML does not work as documented.
+title: '[Bug]: '
+labels:
+  - bug
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time. You can write in English or in French.
+        Merci! Vous pouvez écrire en français ou en anglais.
+
+        LabML runs entirely in your browser. **Do not attach a private dataset**: describe its shape (rows, columns, types) or use one of the demo files.
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Data Studio (import, cleaning, SQL)
+        - ML Lab (training, evaluation, comparison)
+        - AI (vision, chat)
+        - Documentation
+        - Installation, offline mode, backup
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened
+      description: What you saw, including any refusal code or error message.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Start from the home page. Name the demo file if you used one.
+      placeholder: |
+        1. Open the ML Lab
+        2. Load the demo file ...
+        3. ...
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: LabML version
+      description: Shown in the page footer.
+  - type: dropdown
+    id: browser
+    attributes:
+      label: Browser
+      options:
+        - Chrome or Edge
+        - Firefox
+        - Safari
+        - Other
+    validations:
+      required: true
+  - type: input
+    id: os
+    attributes:
+      label: Operating system and device
+      placeholder: e.g. Windows 11 desktop, iPhone 15 on iOS 19
+  - type: dropdown
+    id: language
+    attributes:
+      label: Interface language
+      options:
+        - English
+        - Français
+  - type: textarea
+    id: logs
+    attributes:
+      label: Console output
+      description: Optional. Paste from the browser developer tools; it is formatted as code.
+      render: shell

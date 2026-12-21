@@ -1,0 +1,32 @@
+name: Label pull requests
+
+# Adds labels from .github/labeler.yml by the paths a pull request changes.
+# `pull_request`, not `pull_request_target`: the token never gets write access
+# on a fork's code, and the zizmor audit in ci.yml stays clean. The price is
+# that pull requests from forks and from Dependabot are skipped (their token
+# is read-only); Dependabot labels its own.
+on:
+  pull_request:
+    types: [opened, reopened, synchronize]
+
+permissions: {}
+
+concurrency:
+  group: labeler-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  label:
+    name: Label by changed paths
+    if: github.actor != 'dependabot[bot]' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    # No `issues: write`: the job adds existing labels and cannot create one.
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      # No checkout: the action reads .github/labeler.yml through the API.
+      - uses: actions/labeler@bf12e9b00b37c5c0ca2b87b79b2daf7891dbda13 # v7.0.0
+        with:
+          sync-labels: true

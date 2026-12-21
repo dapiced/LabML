@@ -1,0 +1,56 @@
+# Labels a pull request by the paths it changes (.github/workflows/labeler.yml).
+# Every label here must already exist in the repository: the workflow has no
+# `issues: write`, so it cannot create one and fails if one is missing.
+
+ci:
+  - changed-files:
+      - any-glob-to-any-file:
+          - .github/**
+          - .husky/**
+          - lighthouserc.json
+          - scripts/bundle-budget.mjs
+
+dependencies:
+  - changed-files:
+      - any-glob-to-any-file:
+          - package.json
+          - package-lock.json
+          - .nvmrc
+
+documentation:
+  - changed-files:
+      - any-glob-to-any-file:
+          - src/content/docs/**
+          - src/features/docs/**
+          - docs/**
+          - README.md
+          - NOTICE
+
+i18n:
+  - changed-files:
+      - any-glob-to-any-file:
+          - src/locales/**
+
+tests:
+  - changed-files:
+      - any-glob-to-any-file:
+          - e2e/**
+          - tests/**
+          - '**/*.test.ts'
+          - '**/*.test.tsx'
+          - playwright.config.ts
+
+'area: ml':
+  - changed-files:
+      - any-glob-to-any-file:
+          - src/features/ml/**
+
+'area: data':
+  - changed-files:
+      - any-glob-to-any-file:
+          - src/features/data/**
+
+'area: ai':
+  - changed-files:
+      - any-glob-to-any-file:
+          - src/features/ai/**
