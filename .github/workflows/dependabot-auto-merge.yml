@@ -1,0 +1,201 @@
+name: Dependabot auto-merge
+
+# Dependabot's patch and minor updates merge on their own once the required
+# checks pass. Every other update (major, or a type Dependabot does not report)
+# is labelled and left for a person. When something goes wrong (CI fails on a
+# Dependabot PR, auto-merge cannot be enabled, or the repository is not set up
+# for it), an issue is opened, assigned to the repository owner, so that GitHub
+# sends a notification: a failure is never silent.
+#
+# Why pull_request_target: a run that Dependabot triggers through
+# `pull_request` gets a read-only token, which can neither enable auto-merge
+# nor open an issue. `pull_request_target` runs the base branch's copy of this
+# file with the permissions granted below. Its danger is running the PR's own
+# code with a write token; nothing here checks out or runs the PR's code, it
+# only reads the PR's metadata through the API.
+#
+# Why workflow_run: a failed CI run is not an event a pull_request workflow can
+# react to. It only fires from the copy of this file on the default branch, so
+# the CI report starts working once this file is merged.
+#
+# What the repository must have, or auto-merge would not wait for CI:
+# « Allow auto-merge » in the settings, and a ruleset on `main` that requires
+# the CI checks. The `gate` step below refuses to enable auto-merge without
+# both, and says so in one alert issue.
+on:
+  pull_request_target: # zizmor: ignore[dangerous-triggers] no checkout, see above
+    types: [opened, synchronize, reopened]
+  workflow_run: # zizmor: ignore[dangerous-triggers] reads event metadata only
+    workflows: [CI]
+    types: [completed]
+
+permissions: {}
+
+env:
+  ALERT_LABEL: dependabot-alert
+  REVIEW_LABEL: manual-merge
+
+jobs:
+  auto-merge:
+    name: Auto-merge patch and minor updates
+    if: >-
+      github.event_name == 'pull_request_target' &&
+      github.event.pull_request.user.login == 'dependabot[bot]' &&
+      github.repository == 'dapiced/LabML'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write # merge the pull request
+      pull-requests: write # enable auto-merge, label, comment
+      issues: write # open the alert issue
+    concurrency:
+      group: dependabot-auto-merge-${{ github.event.pull_request.number }}
+      cancel-in-progress: true
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      OWNER: ${{ github.repository_owner }}
+      PR_URL: ${{ github.event.pull_request.html_url }}
+      PR_NUMBER: ${{ github.event.pull_request.number }}
+      BASE_REF: ${{ github.event.pull_request.base.ref }}
+    steps:
+      # Also checks that the commits really come from Dependabot.
+      - name: Read the update's metadata
+        id: meta
+        uses: dependabot/fetch-metadata@25dd0e34f4fe68f24cc83900b1fe3fe149efef98 # v3.1.0
+
+      # Without « Allow auto-merge », enabling it fails. Without a required
+      # check on the base branch, it would merge at once, before CI has run.
+      # Rulesets, not classic branch protection: a workflow token can read the
+      # first and not the second.
+      - name: Check that auto-merge will wait for CI
+        id: gate
+        if: >-
+          steps.meta.outputs.update-type == 'version-update:semver-patch' ||
+          steps.meta.outputs.update-type == 'version-update:semver-minor'
+        run: |
+          allowed="$(gh api "repos/$GH_REPO" --jq '.allow_auto_merge')"
+          required="$(gh api "repos/$GH_REPO/rules/branches/$BASE_REF" \
+            --jq '[.[] | select(.type == "required_status_checks")] | length')"
+          echo "allow_auto_merge=$allowed, required status check rules on $BASE_REF: $required"
+          if [ "$allowed" != "true" ] || [ "$required" = "0" ]; then
+            echo "::error::Auto-merge is off, or $BASE_REF has no required status check: not enabling it."
+            exit 1
+          fi
+
+      - name: Enable auto-merge
+        if: steps.gate.outcome == 'success'
+        run: |
+          enabled="$(gh pr view "$PR_URL" --json autoMergeRequest --jq '.autoMergeRequest != null')"
+          if [ "$enabled" = "true" ]; then
+            echo "Auto-merge is already enabled on #$PR_NUMBER."
+          else
+            # A merge commit, as every Dependabot PR has been merged so far.
+            gh pr merge --auto --merge "$PR_URL"
+          fi
+
+      - name: Leave the update for review
+        if: >-
+          steps.meta.outputs.update-type != 'version-update:semver-patch' &&
+          steps.meta.outputs.update-type != 'version-update:semver-minor'
+        env:
+          UPDATE_TYPE: ${{ steps.meta.outputs.update-type }}
+          DEPENDENCIES: ${{ steps.meta.outputs.dependency-names }}
+          ALREADY_LABELLED: ${{ contains(github.event.pull_request.labels.*.name, 'manual-merge') }}
+        run: |
+          # A PR that started as a minor update may have been rebased onto a
+          # major one: turn off the auto-merge an earlier run enabled.
+          enabled="$(gh pr view "$PR_URL" --json autoMergeRequest --jq '.autoMergeRequest != null')"
+          if [ "$enabled" = "true" ]; then
+            gh pr merge --disable-auto "$PR_URL"
+          fi
+          if [ "$ALREADY_LABELLED" = "true" ]; then
+            echo "#$PR_NUMBER is already labelled $REVIEW_LABEL."
+            exit 0
+          fi
+          gh label create "$REVIEW_LABEL" --force --color d93f0b \
+            --description "Dependabot update left for a person to merge"
+          gh pr edit "$PR_URL" --add-label "$REVIEW_LABEL"
+          gh pr comment "$PR_URL" --body "@$OWNER This update is \`${UPDATE_TYPE:-of an unknown type}\` (${DEPENDENCIES}). Auto-merge only takes patch and minor updates, so this one waits for your review."
+
+      - name: Open or update the alert issue
+        if: failure()
+        env:
+          GATE: ${{ steps.gate.outcome }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          if [ "$GATE" = "failure" ]; then
+            export TITLE="Dependabot auto-merge is not set up"
+            body="Auto-merge was not enabled on $PR_URL: the repository needs « Allow auto-merge » turned on and a ruleset on \`$BASE_REF\` that requires the CI checks. Until then, Dependabot PRs wait for a manual merge. Run: $RUN_URL"
+          else
+            export TITLE="Dependabot PR #$PR_NUMBER needs attention"
+            body="The auto-merge workflow failed on $PR_URL. Run: $RUN_URL"
+          fi
+          gh label create "$ALERT_LABEL" --force --color b60205 \
+            --description "Dependabot automation needs a person"
+          existing="$(gh issue list --label "$ALERT_LABEL" --state open --json number,title \
+            --jq 'map(select(.title == env.TITLE)) | .[0].number // empty')"
+          if [ -n "$existing" ]; then
+            gh issue comment "$existing" --body "@$OWNER Again: $body"
+          else
+            gh issue create --title "$TITLE" --body "$body" \
+              --label "$ALERT_LABEL" --assignee "$OWNER"
+          fi
+
+  ci-report:
+    name: Report CI on Dependabot PRs
+    if: >-
+      github.event_name == 'workflow_run' &&
+      github.event.workflow_run.event == 'pull_request' &&
+      github.event.workflow_run.actor.login == 'dependabot[bot]' &&
+      github.event.workflow_run.head_repository.full_name == github.repository &&
+      github.repository == 'dapiced/LabML'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write # open, comment on and close the alert issue
+      pull-requests: read # find the PR when the event does not name it
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      OWNER: ${{ github.repository_owner }}
+      CONCLUSION: ${{ github.event.workflow_run.conclusion }}
+      RUN_URL: ${{ github.event.workflow_run.html_url }}
+      HEAD_BRANCH: ${{ github.event.workflow_run.head_branch }}
+      PR_NUMBER: ${{ github.event.workflow_run.pull_requests[0].number }}
+    steps:
+      - name: Open, update or close the alert issue
+        run: |
+          if [ -z "$PR_NUMBER" ]; then
+            PR_NUMBER="$(gh pr list --head "$HEAD_BRANCH" --state open --json number --jq '.[0].number // empty')"
+          fi
+          if [ -z "$PR_NUMBER" ]; then
+            echo "::warning::No open PR for branch $HEAD_BRANCH: nothing to report."
+            exit 0
+          fi
+          export TITLE="Dependabot PR #$PR_NUMBER needs attention"
+          pr_url="$GITHUB_SERVER_URL/$GH_REPO/pull/$PR_NUMBER"
+          existing="$(gh issue list --label "$ALERT_LABEL" --state open --json number,title \
+            --jq 'map(select(.title == env.TITLE)) | .[0].number // empty')"
+          case "$CONCLUSION" in
+            failure | timed_out | startup_failure | action_required)
+              body="CI ended as \`$CONCLUSION\` on $pr_url, so it will not merge on its own. Run: $RUN_URL"
+              if [ -n "$existing" ]; then
+                gh issue comment "$existing" --body "@$OWNER Again: $body"
+              else
+                gh label create "$ALERT_LABEL" --force --color b60205 \
+                  --description "Dependabot automation needs a person"
+                gh issue create --title "$TITLE" --body "$body" \
+                  --label "$ALERT_LABEL" --assignee "$OWNER"
+              fi
+              ;;
+            success)
+              if [ -n "$existing" ]; then
+                gh issue close "$existing" --comment "CI now passes on $pr_url. Run: $RUN_URL"
+              fi
+              ;;
+            *)
+              # cancelled (a newer push superseded the run), skipped, neutral.
+              echo "CI ended as $CONCLUSION on #$PR_NUMBER: nothing to report."
+              ;;
+          esac
