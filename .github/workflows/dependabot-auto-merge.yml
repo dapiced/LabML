@@ -7,12 +7,13 @@ name: Dependabot auto-merge
 # for it), an issue is opened, assigned to the repository owner, so that GitHub
 # sends a notification: a failure is never silent.
 #
-# Why pull_request_target: a run that Dependabot triggers through
-# `pull_request` gets a read-only token, which can neither enable auto-merge
-# nor open an issue. `pull_request_target` runs the base branch's copy of this
-# file with the permissions granted below. Its danger is running the PR's own
-# code with a write token; nothing here checks out or runs the PR's code, it
-# only reads the PR's metadata through the API.
+# Why pull_request and not pull_request_target: since December 2, 2026, GitHub
+# blocks `pull_request_target` by default in public repositories, and every run
+# of this job ended in `startup_failure` before its first step. A run that
+# Dependabot triggers through `pull_request` starts with a read-only token, but
+# the job's `permissions` below raise it, as GitHub documents for Dependabot.
+# A pull request from a fork keeps a read-only token whatever this file says,
+# and the job only runs for a pull request Dependabot itself opened.
 #
 # Why workflow_run: a failed CI run is not an event a pull_request workflow can
 # react to. It only fires from the copy of this file on the default branch, so
@@ -23,7 +24,7 @@ name: Dependabot auto-merge
 # the CI checks. The `gate` step below refuses to enable auto-merge without
 # both, and says so in one alert issue.
 on:
-  pull_request_target: # zizmor: ignore[dangerous-triggers] no checkout, see above
+  pull_request:
     types: [opened, synchronize, reopened]
   workflow_run: # zizmor: ignore[dangerous-triggers] reads event metadata only
     workflows: [CI]
@@ -39,7 +40,7 @@ jobs:
   auto-merge:
     name: Auto-merge patch and minor updates
     if: >-
-      github.event_name == 'pull_request_target' &&
+      github.event_name == 'pull_request' &&
       github.event.pull_request.user.login == 'dependabot[bot]' &&
       github.repository == 'dapiced/LabML'
     runs-on: ubuntu-latest
