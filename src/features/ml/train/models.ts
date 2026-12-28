@@ -4,6 +4,10 @@ import { trainGbdtClassifier, trainGbdtRegressor } from '@/features/ml/train/gbd
 import { trainMlp } from '@/features/ml/train/mlp';
 import type { ModelKey } from '@/features/ml/train/types';
 import { balancedResample } from '@/features/ml/train/class-weight';
+import { skipRepeatedSplits } from '@/features/ml/train/tree-splits';
+
+// Before any tree or forest is trained: same trees, without the repeated work.
+skipRepeatedSplits();
 
 export interface TrainedModel {
   predict(X: number[][]): number[];
