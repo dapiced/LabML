@@ -168,10 +168,14 @@ jobs:
       - name: Open, update or close the alert issue
         run: |
           if [ -z "$PR_NUMBER" ]; then
-            PR_NUMBER="$(gh pr list --head "$HEAD_BRANCH" --state open --json number --jq '.[0].number // empty')"
+            # After a success the PR has often merged already: look at closed ones too,
+            # or its alert issue would stay open.
+            state=open
+            if [ "$CONCLUSION" = "success" ]; then state=all; fi
+            PR_NUMBER="$(gh pr list --head "$HEAD_BRANCH" --state "$state" --json number --jq '.[0].number // empty')"
           fi
           if [ -z "$PR_NUMBER" ]; then
-            echo "::warning::No open PR for branch $HEAD_BRANCH: nothing to report."
+            echo "::warning::No PR for branch $HEAD_BRANCH: nothing to report."
             exit 0
           fi
           export TITLE="Dependabot PR #$PR_NUMBER needs attention"
