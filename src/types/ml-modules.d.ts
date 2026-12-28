@@ -8,6 +8,8 @@ declare module 'ml-cart' {
   }
   export class DecisionTreeClassifier {
     constructor(options?: TreeOptions);
+    /** The first node, once trained. Its class is internal to ml-cart. */
+    root?: object;
     train(features: number[][], labels: number[]): void;
     predict(features: number[][]): number[];
     toJSON(): object;
