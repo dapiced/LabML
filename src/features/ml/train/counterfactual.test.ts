@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import { profileColumn } from '@/features/ml/data/profile';
 import {
   counterfactualsFor,
@@ -180,8 +180,18 @@ describe('counterfactualsFor', () => {
     return { artifacts: outcome!.artifacts as TrainArtifacts, table };
   }
 
-  it('flips the inspected model with values of the file, reads the other models, and leaves text alone', async () => {
-    const { artifacts, table } = await run('label', { income, age, city, note, label });
+  // The training is the setup, not a test (see `glass-box.test.ts`). The last test used to
+  // train twice inside its own five seconds, and timed out on a slow CI runner. The search
+  // only reads a run, so one per task serves every test, in a hook with its own budget.
+  let classification: Awaited<ReturnType<typeof run>>;
+  let regression: Awaited<ReturnType<typeof run>>;
+  beforeAll(async () => {
+    classification = await run('label', { income, age, city, note, label });
+    regression = await run('amount', { income, age, city, note, amount });
+  }, 30_000);
+
+  it('flips the inspected model with values of the file, reads the other models, and leaves text alone', () => {
+    const { artifacts, table } = classification;
     const values = { income: '30', age: '40', city: 'paris', note: 'free words' };
     const cache = {};
     for (const key of ['tree', 'logistic', 'gbdt', 'knn'] as const) {
@@ -208,8 +218,8 @@ describe('counterfactualsFor', () => {
     }
   });
 
-  it('leaves a locked column alone and says which', async () => {
-    const { artifacts, table } = await run('label', { income, age, city, note, label });
+  it('leaves a locked column alone and says which', () => {
+    const { artifacts, table } = classification;
     const values = { income: '30', age: '40', city: 'paris', note: 'free words' };
     const payload = counterfactualsFor(artifacts, 'tree', values, ['income'], null, table)!;
     expect(payload.tried.locked).toEqual(['income']);
@@ -218,11 +228,10 @@ describe('counterfactualsFor', () => {
     }
   });
 
-  it('has nothing to say of a regression, and refuses a model that is not there', async () => {
-    const { artifacts, table } = await run('amount', { income, age, city, note, amount });
+  it('has nothing to say of a regression, and refuses a model that is not there', () => {
+    const { artifacts, table } = regression;
     const values = { income: '30', age: '40', city: 'paris', note: 'x' };
     expect(counterfactualsFor(artifacts, 'tree', values, [], null, table)).toBeNull();
-    const classification = await run('label', { income, age, city, note, label });
     expect(() =>
       counterfactualsFor(
         { ...classification.artifacts, models: new Map() },
