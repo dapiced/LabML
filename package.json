@@ -102,6 +102,9 @@
     "@huggingface/transformers": {
       "onnxruntime-node": "1.30.0",
       "sharp": "^0.35.4"
+    },
+    "workbox-build": {
+      "glob": "^14.0.9"
     }
   }
 }
